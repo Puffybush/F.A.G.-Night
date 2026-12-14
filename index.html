@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>F.A.G. Night</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#231a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="F.A.G. Night">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/favicon.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{color-scheme:dark;--bg:#1b1424;--panel:#2a2136;--panel2:#33283f;--ink:#f1eaf6;--mute:#b6a9c4;--line:#45385a;--gold:#f0b84c;--teal:#3fa9a9}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+a{color:var(--gold)}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--gold);background:transparent;cursor:pointer;font-weight:600}
+button.p{background:var(--gold);color:#1b1424}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+header{padding:30px 0 10px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand img{width:56px;height:56px;border-radius:14px}
+h1{margin:0;font-size:clamp(28px,4vw,38px);line-height:1.1}
+h2{font-size:22px;margin:0 0 10px}
+.status{font-size:14px;color:var(--mute);margin:4px 0 0}
+.status b{color:var(--teal)}
+.search{position:sticky;top:0;z-index:3;background:var(--bg);padding:12px 0}
+.search input{width:100%;min-height:52px;padding:10px 16px;font-size:18px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));margin:8px 0 34px}
+.card{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;min-height:190px}
+.card .band{height:10px;background:var(--c,var(--gold))}
+.card .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h3{margin:0;font-size:21px;line-height:1.2}
+.card p{margin:0;color:var(--mute);font-size:15.5px}
+.card .tags{margin-top:auto;padding-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--panel2);color:var(--mute)}
+.tag.ok{background:color-mix(in srgb,var(--teal) 25%,transparent);color:#9fe3e3}
+a.card:hover{border-color:var(--c,var(--gold))}
+.card.soon{opacity:.62}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:16px}
+.panel p{margin:.3em 0 .8em;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.two{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.note{font-size:14px;color:var(--mute);min-height:1.4em}
+#update{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));background:var(--gold);color:#1b1424;border-radius:12px;padding:10px 12px 10px 16px;gap:12px;align-items:center;font-weight:600;z-index:9;box-shadow:0 6px 24px #0008}
+#update button{border-color:#1b1424;color:#1b1424}
+.empty{color:var(--mute);display:none}
+footer{font-size:13px;color:var(--mute);padding:10px 0 40px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="brand"><img src="icons/icon-192.png" alt=""><div><h1>F.A.G. Night</h1><p class="status" id="status">Checking offline status…</p></div></div>
+</header>
+<div class="search"><input id="q" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off"></div>
+<main>
+ <div class="grid" id="grid"></div>
+ <p class="empty" id="empty">No games match that search.</p>
+
+ <div class="two">
+  <section class="panel" id="install">
+   <h2>Install on this device</h2>
+   <div id="howto"></div>
+  </section>
+  <section class="panel">
+   <h2>Saved data</h2>
+   <p>Party picks and campaign logs are saved on each device separately. Back them up to move them to another device, or to keep a copy.</p>
+   <div class="row">
+    <button class="p" id="backup">Back up everything</button>
+    <button id="restoreBtn">Restore from a backup</button>
+    <input type="file" id="restore" accept="application/json,.json" hidden>
+   </div>
+   <p class="note" id="dataNote"></p>
+  </section>
+ </div>
+</main>
+<footer>Fan-made game references for our table. Not affiliated with any publisher.</footer>
+</div>
+<div id="update" role="status"><span>An update is ready.</span><button id="reload">Reload</button></div>
+
+<script>
+/* Each guide: add a line here when a new one is ready. path = folder in this repo; leave path out for ones still to come. */
+const GUIDES=[
+ {name:'Betrayal of the Second Era',sub:'The Elder Scrolls · Chip Theory Games',desc:'Party builder, races, classes, skill lines, rules, Daedric Princes, provinces, and a campaign log.',path:'botse/',c:'#d9ac5c',keys:'elder scrolls botse tamriel chip theory'},
+ {name:'Marvel Champions',sub:'Fantasy Flight Games',desc:'Hero guide and team builder.',c:'#e2534b',keys:'mc heroes marvel'},
+ {name:'Nemesis',sub:'Awaken Realms',desc:'Operations manual: rules, aliens, characters, and setups for Nemesis and Lockdown.',c:'#7fb04a',keys:'lockdown aliens intruders'},
+ {name:'Arkham Horror: The Card Game',sub:'Fantasy Flight Games',desc:'Investigator guide and team builder.',c:'#5f9e8f',keys:'lcg arkham investigators'},
+ {name:'Arkham Horror (2nd edition)',sub:'Fantasy Flight Games',desc:'Casebook: quick reference, rules, investigators, Ancient Ones, the board, and FAQ.',c:'#8e7cc3',keys:'arkham casebook ancient ones'},
+ {name:'Game Night menu',sub:'Our collection',desc:'What to play tonight, from our BoardGameGeek collection.',c:'#3fa9a9',keys:'collection bgg menu choose'}
+];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function draw(){
+ const q=$('#q').value.trim().toLowerCase();
+ const list=GUIDES.filter(g=>!q||[g.name,g.sub,g.desc,g.keys].join(' ').toLowerCase().includes(q))
+  .sort((a,b)=>(!!b.path)-(!!a.path));
+ $('#grid').innerHTML=list.map(g=>{
+  const inner=`<div class="band"></div><div class="body"><h3>${esc(g.name)}</h3><p>${esc(g.sub)}</p><p>${esc(g.desc)}</p><div class="tags">${g.path?'<span class="tag ok">Works offline</span>':'<span class="tag">Coming soon</span>'}</div></div>`;
+  return g.path?`<a class="card" style="--c:${g.c}" href="${g.path}">${inner}</a>`:`<div class="card soon" style="--c:${g.c}" aria-disabled="true">${inner}</div>`}).join('');
+ $('#empty').style.display=list.length?'none':'block';
+}
+$('#q').addEventListener('input',draw);draw();
+
+/* install instructions */
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const ua=navigator.userAgent,iOS=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const mac=/Macintosh/.test(ua)&&!iOS,safari=/Safari/.test(ua)&&!/Chrome|CriOS|Edg/.test(ua);
+$('#howto').innerHTML=standalone?'<p>Installed. Open it from its icon, and it works with no internet connection.</p>'
+ :iOS?'<p>In Safari, tap the <b>Share</b> button, then <b>Add to Home Screen</b>, then <b>Add</b>. Open it from the new icon from then on: the installed app keeps its own saved data, separate from Safari.</p>'
+ :mac&&safari?'<p>In Safari, choose <b>File</b> → <b>Add to Dock</b>. Open it from the Dock from then on.</p>'
+ :'<p>In Chrome or Edge, use the install icon at the right end of the address bar, or the menu\'s <b>Install</b> option.</p>';
+if(standalone)$('#install').querySelector('h2').textContent='Installed';
+
+/* offline + updates */
+const st=$('#status');
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('sw.js').then(reg=>{
+  const ready=()=>st.innerHTML='<b>Ready to use offline.</b>';
+  if(reg.active)ready();
+  navigator.serviceWorker.ready.then(ready);
+  const watch=w=>w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)$('#update').style.display='flex'});
+  if(reg.waiting&&navigator.serviceWorker.controller)$('#update').style.display='flex';
+  reg.addEventListener('updatefound',()=>watch(reg.installing));
+  $('#reload').onclick=()=>{(reg.waiting)?reg.waiting.postMessage('skip'):location.reload()};
+ }).catch(()=>st.textContent='Offline mode isn\'t available in this browser.');
+ let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloaded){reloaded=true;location.reload()}});
+}else st.textContent='Offline mode isn\'t available in this browser.';
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+
+/* backup / restore every saved key for this site */
+const dn=t=>$('#dataNote').textContent=t;
+async function shareOrDownload(name,text){
+ const file=new File([text],name,{type:'application/json'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return true}catch(e){if(e.name==='AbortError')return false}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);return true;
+}
+$('#backup').onclick=async()=>{
+ const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);data[k]=localStorage.getItem(k)}
+ if(!Object.keys(data).length){dn('Nothing saved on this device yet.');return}
+ const ok=await shareOrDownload(`fag-night-backup-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({app:'fag-night',saved:new Date().toISOString(),data},null,1));
+ if(ok)dn('Backup made. Keep the file somewhere safe, like Files or iCloud Drive.');
+};
+$('#restoreBtn').onclick=()=>$('#restore').click();
+$('#restore').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ let j;try{j=JSON.parse(await f.text());if(j.app!=='fag-night'||!j.data)throw 0}catch(_){dn('That file isn\'t a backup from this app.');return}
+ $('#dataNote').innerHTML=`Backup from ${esc(new Date(j.saved).toLocaleDateString())}. Restoring replaces what's saved on this device. <button id="doRestore" style="margin-top:6px">Replace with backup</button>`;
+ $('#doRestore').onclick=()=>{Object.entries(j.data).forEach(([k,v])=>localStorage.setItem(k,v));dn(`Restored ${Object.keys(j.data).length} saved item(s).`)};
+};
+</script>
+</body>
+</html>
