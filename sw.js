@@ -1,5 +1,5 @@
 /* Offline cache for F.A.G. Night. build.py fills in VERSION and FILES. */
-const VERSION='2a6c11569a';
+const VERSION='2c6f5e7633';
 const FILES=[
  "./",
  "./arkham-casebook/",
@@ -44,6 +44,7 @@ const FILES=[
  "./fonts/libre-caslon-text-latin-400-italic.woff2",
  "./fonts/libre-caslon-text-latin-400-normal.woff2",
  "./fonts/libre-caslon-text-latin-700-normal.woff2",
+ "./fonts/poppins-latin-700-normal.woff2",
  "./fonts/source-sans-3-latin-400-italic.woff2",
  "./fonts/source-sans-3-latin-400-normal.woff2",
  "./fonts/source-sans-3-latin-600-italic.woff2",
@@ -52,7 +53,11 @@ const FILES=[
  "./fonts/source-sans-3-latin-700-normal.woff2",
  "./fonts/special-elite-latin-400-normal.woff2",
  "./icons/apple-touch-icon.png",
+ "./icons/fag-night-icon-rounded.svg",
+ "./icons/fag-night-icon.svg",
+ "./icons/favicon-32.png",
  "./icons/favicon.png",
+ "./icons/icon-1024.png",
  "./icons/icon-192.png",
  "./icons/icon-512.png",
  "./icons/icon-maskable-512.png",
