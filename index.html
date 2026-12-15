@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="F.A.G. Night">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/favicon.png">
 <link rel="stylesheet" href="fonts/fonts.css">
@@ -42,6 +42,9 @@ h2{font-size:22px;margin:0 0 10px}
 .card .tags{margin-top:auto;padding-top:8px;display:flex;flex-wrap:wrap;gap:6px}
 .tag{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--panel2);color:var(--mute)}
 .tag.ok{background:color-mix(in srgb,var(--teal) 25%,transparent);color:#9fe3e3}
+a.card.feature{grid-column:1/-1;min-height:0}
+.card.feature h3{font-size:26px}
+.card.feature .band{height:14px}
 a.card:hover{border-color:var(--c,var(--gold))}
 .card.soon{opacity:.62}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:16px}
@@ -89,22 +92,22 @@ footer{font-size:13px;color:var(--mute);padding:10px 0 40px}
 <script>
 /* Each guide: add a line here when a new one is ready. path = folder in this repo; leave path out for ones still to come. */
 const GUIDES=[
+ {name:'FAG Night Menu',sub:'Our collection',desc:'Find a game for tonight by player count, mood, time, and weight, browse the menus, and track campaigns.',path:'menu/',c:'#3fa9a9',feature:true,keys:'game night menu collection bgg choose what to play'},
  {name:'Betrayal of the Second Era',sub:'The Elder Scrolls · Chip Theory Games',desc:'Party builder, races, classes, skill lines, rules, Daedric Princes, provinces, and a campaign log.',path:'botse/',c:'#d9ac5c',keys:'elder scrolls botse tamriel chip theory'},
- {name:'Marvel Champions',sub:'Fantasy Flight Games',desc:'Hero guide and team builder.',c:'#e2534b',keys:'mc heroes marvel'},
- {name:'Nemesis',sub:'Awaken Realms',desc:'Operations manual: rules, aliens, characters, and setups for Nemesis and Lockdown.',c:'#7fb04a',keys:'lockdown aliens intruders'},
- {name:'Arkham Horror: The Card Game',sub:'Fantasy Flight Games',desc:'Investigator guide and team builder.',c:'#5f9e8f',keys:'lcg arkham investigators'},
- {name:'Arkham Horror (2nd edition)',sub:'Fantasy Flight Games',desc:'Casebook: quick reference, rules, investigators, Ancient Ones, the board, and FAQ.',c:'#8e7cc3',keys:'arkham casebook ancient ones'},
- {name:'Game Night menu',sub:'Our collection',desc:'What to play tonight, from our BoardGameGeek collection.',c:'#3fa9a9',keys:'collection bgg menu choose'}
+ {name:'Marvel Champions',sub:'Fantasy Flight Games',desc:'Hero guide, team builder, and villain setup.',path:'marvel-champions/',c:'#e2534b',keys:'mc heroes marvel villains'},
+ {name:'Nemesis',sub:'Awaken Realms',desc:'Operations manual: rules, aliens, characters, and setups for Nemesis and Lockdown.',path:'nemesis/',c:'#7fb04a',keys:'lockdown aliens intruders'},
+ {name:'Arkham Horror: The Card Game',sub:'Fantasy Flight Games',desc:'Investigator guide and team builder.',path:'arkham-lcg/',c:'#5f9e8f',keys:'lcg arkham investigators'},
+ {name:'Arkham Horror (2nd edition)',sub:'Fantasy Flight Games',desc:'Casebook: quick reference, rules, investigators, Ancient Ones, the board, and FAQ.',path:'arkham-casebook/',c:'#8e7cc3',keys:'arkham casebook ancient ones'}
 ];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function draw(){
  const q=$('#q').value.trim().toLowerCase();
  const list=GUIDES.filter(g=>!q||[g.name,g.sub,g.desc,g.keys].join(' ').toLowerCase().includes(q))
-  .sort((a,b)=>(!!b.path)-(!!a.path));
+  .sort((a,b)=>(!!b.feature)-(!!a.feature)||(!!b.path)-(!!a.path));
  $('#grid').innerHTML=list.map(g=>{
   const inner=`<div class="band"></div><div class="body"><h3>${esc(g.name)}</h3><p>${esc(g.sub)}</p><p>${esc(g.desc)}</p><div class="tags">${g.path?'<span class="tag ok">Works offline</span>':'<span class="tag">Coming soon</span>'}</div></div>`;
-  return g.path?`<a class="card" style="--c:${g.c}" href="${g.path}">${inner}</a>`:`<div class="card soon" style="--c:${g.c}" aria-disabled="true">${inner}</div>`}).join('');
+  return g.path?`<a class="card${g.feature?' feature':''}" style="--c:${g.c}" href="${g.path}">${inner}</a>`:`<div class="card soon" style="--c:${g.c}" aria-disabled="true">${inner}</div>`}).join('');
  $('#empty').style.display=list.length?'none':'block';
 }
 $('#q').addEventListener('input',draw);draw();
