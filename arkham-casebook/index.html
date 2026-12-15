@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#231a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="F.A.G. Night">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" href="../icons/favicon.png">
+
+<title>Arkham Horror Casebook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+/* Layout: one reading column under a sticky tab bar (Quick Reference / Rules / The Board / FAQ). Styled like a Miskatonic case file: verdigris ink on cool paper, oxblood stamps for errata. */
+:root{
+  --bg:#eceeea; --panel:#f8f9f6; --ink:#1a2420; --muted:#56635d; --line:#c6cec8;
+  --accent:#2c6a5c; --accent-soft:#d8ebe5;
+  --err:#9b2f27; --err-soft:#f5dfdb;
+  --brass:#7d5f17; --brass-soft:#f1e7cc;
+  --chip:#e0e5e1;
+  --f-display:"IM Fell English SC","Iowan Old Style",Georgia,serif;
+  --f-body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111816; --panel:#19221f; --ink:#e1e7e3; --muted:#9aa8a1; --line:#2f3a36;
+  --accent:#6cc2ab; --accent-soft:#16302a;
+  --err:#ff8f80; --err-soft:#3a1c19;
+  --brass:#e2bd62; --brass-soft:#352b14;
+  --chip:#242f2b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111816; --panel:#19221f; --ink:#e1e7e3; --muted:#9aa8a1; --line:#2f3a36;
+  --accent:#6cc2ab; --accent-soft:#16302a;
+  --err:#ff8f80; --err-soft:#3a1c19;
+  --brass:#e2bd62; --brass-soft:#352b14;
+  --chip:#242f2b; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 56px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:780px;margin:0 auto}
+a{color:var(--accent)}
+p{margin:0}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;text-wrap:balance;margin:0;line-height:1.1}
+h1{font-size:clamp(40px,9vw,62px)}
+h2{font-size:30px}
+h3{font-size:21px}
+.mono{font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.muted{color:var(--muted)}
+header.top{padding-block:30px 14px;display:grid;gap:10px}
+.kicker{color:var(--accent)}
+.lede{color:var(--muted);max-width:62ch}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--muted);align-items:center}
+
+/* tabs */
+.tabbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;padding-block:8px;overflow-x:auto;scrollbar-width:none}
+.tabbar button{flex:1 0 auto;font:600 14px var(--f-body);color:var(--muted);background:none;border:1px solid transparent;border-radius:3px;padding:8px 12px;cursor:pointer;min-height:42px;white-space:nowrap}
+.tabbar button[aria-selected="true"]{color:var(--ink);background:var(--panel);border-color:var(--line)}
+.tabbar button:focus-visible,summary:focus-visible,.fld:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.searchrow{padding-block:12px 0}
+.fld{width:100%;font:16px var(--f-body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:9px 12px;min-height:44px}
+#search-note{font-size:14px;color:var(--muted);padding-top:6px}
+
+section{padding-block:26px 6px;display:grid;gap:14px}
+.sec-head{display:grid;gap:6px}
+.stack{display:grid;gap:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:16px;display:grid;gap:10px;min-width:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+
+/* phase flow */
+.flow{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.flow>li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
+.flow .ph{font-family:var(--f-display);font-size:22px;color:var(--accent);line-height:1.1;text-align:center;border:1px solid var(--accent);border-radius:50%;width:32px;height:32px;display:grid;place-items:center;font-size:17px}
+.flow b{display:block}
+.flow ul,.body ul,.body ol,.card ul,.card ol{margin:2px 0 0;padding-left:20px;display:grid;gap:3px}
+.small{font-size:14.5px}
+
+/* tables */
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+td.n,th.n{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+td:first-child{font-weight:600}
+.num td{font-variant-numeric:tabular-nums}
+
+/* details */
+details{background:var(--panel);border:1px solid var(--line);border-radius:4px}
+summary{cursor:pointer;list-style:none;padding:12px 16px;display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-family:var(--f-display);font-size:21px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-family:var(--f-mono);font-size:16px;color:var(--muted)}
+details[open]>summary::after{content:"–"}
+.body{padding:0 16px 16px;display:grid;gap:10px}
+.body h4{margin:6px 0 0;font:600 12px var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+
+/* errata and faq marks */
+.err,.faq,.chk{border-radius:3px;padding:8px 12px;font-size:15px;display:grid;gap:3px}
+.err{background:var(--err-soft);border-left:4px solid var(--err)}
+.faq{background:var(--accent-soft);border-left:4px solid var(--accent)}
+.chk{background:var(--brass-soft);border-left:4px solid var(--brass)}
+.tag{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:500}
+.err .tag{color:var(--err)} .faq .tag{color:var(--accent)} .chk .tag{color:var(--brass)}
+.pill{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:2px;white-space:nowrap;vertical-align:1px}
+.pill.err-p{background:var(--err-soft);color:var(--err)}
+.pill.faq-p{background:var(--accent-soft);color:var(--accent)}
+.pill.chk-p{background:var(--brass-soft);color:var(--brass)}
+.pill.st{background:var(--chip);color:var(--ink)}
+.pill.un{background:var(--err-soft);color:var(--err)}
+.die{font-family:var(--f-mono);font-size:13px;background:var(--chip);padding:1px 6px;border-radius:2px;white-space:nowrap}
+.hood{display:grid;gap:4px}
+.hood h3{font-size:22px}
+.loc td:first-child{width:34%}
+.hit{background:var(--brass-soft);border-radius:2px}
+[data-hide]{display:none!important}
+/* flowchart */
+.phasebar{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.phasebar button{flex:1 0 auto;display:grid;justify-items:center;gap:1px;font:600 13px var(--f-body);color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:6px 10px;cursor:pointer;min-height:48px}
+.phasebar button .rn{font-family:var(--f-display);font-size:19px;line-height:1}
+.phasebar button[aria-selected="true"]{background:var(--pc,var(--accent));border-color:var(--pc,var(--accent));color:#fff}
+.phasebar button[style]{border-top:3px solid var(--pc)}
+.phasebar button:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fc-who{font-size:14.5px;color:var(--muted)}
+.fc{display:grid;justify-items:center;gap:0}
+.fc.mer{display:block;overflow-x:auto;text-align:center}
+.fc.mer svg{max-width:100%;height:auto}
+.fc.mer small{font-size:12.5px;opacity:.8;font-weight:400}
+
+.fc .node{position:relative;width:100%;max-width:520px;padding:9px 12px;border-radius:4px;font-size:15px;line-height:1.4;text-align:center;background:var(--bg);border:1px solid var(--line)}
+.fc .node.q{border:2px solid var(--accent);background:var(--accent-soft);font-weight:600}
+.fc .node.q::before{content:"?";font-family:var(--f-display);color:var(--accent);margin-right:6px}
+.fc .node.end{border-style:dashed;color:var(--muted);font-size:14px}
+.fc .node.loop{border:1px dashed var(--brass);color:var(--brass);font-size:14px}
+.fc .node .sub{display:block;font-weight:400;font-size:13.5px;color:var(--muted);margin-top:2px}
+.fc .arrow{width:2px;height:16px;background:var(--line);position:relative}
+.fc .arrow::after{content:"";position:absolute;left:-4px;bottom:-1px;border:5px solid transparent;border-top-color:var(--line);border-bottom:0}
+.fc .split{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:10px;width:100%;max-width:700px;padding-top:6px;border-top:2px solid var(--line)}
+.fc .branch{display:grid;justify-items:center;align-content:start;min-width:0}
+.fc .blabel{font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:2px;background:var(--chip);color:var(--ink);margin-bottom:0}
+.fc .blabel.y{background:var(--accent-soft);color:var(--accent)}
+.fc .blabel.n{background:var(--err-soft);color:var(--err)}
+.fc-nav{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.btn{font:600 14px var(--f-body);color:var(--panel);background:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:8px 14px;cursor:pointer;min-height:42px}
+.btn.ghost{color:var(--ink);background:var(--bg);border-color:var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+/* nested decisions stack instead of splitting the width again */
+.fc .split.deep{grid-template-columns:minmax(0,1fr);border-top:0;gap:14px;max-width:520px}
+.fc .split.deep>.branch{border-left:3px solid var(--line);padding-left:8px;justify-items:stretch}
+.fc .split.deep>.branch>.arrow{justify-self:center}
+.fc .split.deep>.branch>.blabel{justify-self:start}
+@media (max-width:560px){.fc .split{grid-template-columns:minmax(0,1fr);border-top:0;gap:14px}.fc .branch{border-left:3px solid var(--line);padding-left:8px;justify-items:stretch}.fc .branch>.arrow{justify-self:center}.fc .blabel{justify-self:start}}
+
+/* investigators and ancient ones */
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fld.sel{width:auto;min-width:0;flex:0 1 220px}
+.inv{align-content:start}
+.inv .who{display:grid;gap:2px}
+.inv .who span{color:var(--muted);font-size:14.5px}
+.stats{display:flex;flex-wrap:wrap;gap:6px}
+.stat{display:grid;justify-items:center;min-width:64px;padding:5px 8px;border-radius:3px;background:var(--bg);border:1px solid var(--line)}
+.stat b{font-family:var(--f-display);font-size:24px;line-height:1;font-weight:400}
+.stat span{font:500 10px var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+dl.facts{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14.5px}
+dl.facts dt{font:500 10.5px var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding-top:3px}
+dl.facts dd{margin:0;min-width:0}
+.ability b{font-weight:700}
+table.sliders{font-size:14px;width:auto}
+table.sliders td,table.sliders th{padding:3px 8px;border-bottom:0;text-align:center;font-variant-numeric:tabular-nums}
+table.sliders td:first-child,table.sliders th:first-child{text-align:left;font-weight:600;padding-left:0}
+table.sliders tr.pair-end td{border-bottom:1px solid var(--line)}
+table.sliders td.top{background:var(--accent-soft);color:var(--accent);font-weight:700;border-radius:2px}
+.ao .doom{display:flex;gap:3px;flex-wrap:wrap}
+.ao .doom i{width:12px;height:12px;border-radius:50%;background:var(--err);opacity:.75;display:block}
+footer{padding-block:40px 0;color:var(--muted);font-size:14px;display:grid;gap:8px}
+footer ul{margin:0;padding-left:18px;display:grid;gap:4px}
+@media (max-width:520px){
+  h2{font-size:26px} summary{font-size:19px;padding:11px 12px} .body{padding:0 12px 14px} .card{padding:13px}
+}
+/* player count, chart notes, printouts */
+.pcrow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.pcbar{display:flex;gap:4px;flex-wrap:wrap}
+.pcbar button{font:600 15px var(--f-body);min-width:42px;min-height:42px;padding:6px 10px;border-radius:3px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
+.pcbar button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.pcbar button:focus-visible,.gochip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+th.pc-on,td.pc-on{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.fc-links{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fc-links:empty{display:none}
+.gochip{font:600 13px var(--f-body);color:var(--brass);background:var(--brass-soft);border:1px solid var(--brass);border-radius:3px;padding:5px 10px;cursor:pointer;min-height:36px}
+.fc-notes{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px;font-size:14.5px}
+.fc-notes h4{margin:0;font:600 12px var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.fc-notes ul{margin:0;padding-left:20px;display:grid;gap:4px}
+.fc-notes table.mini{font-size:13.5px}
+.fc-notes table.mini td,.fc-notes table.mini th{padding:4px 5px}
+.fc-notes .tblwrap{overflow-x:auto}
+.fc.mer g.node[role="link"]:focus-visible{outline:2px solid var(--brass)}
+.print-card .row{gap:8px}
+.aobar button{min-width:0;font-size:14px}
+.aochip,.aonote b:first-child{color:var(--ao)}
+.aonote{border:1.5px solid var(--ao);background:var(--ao-soft);border-radius:4px;padding:8px 12px;display:grid;gap:4px}
+.aonote ul{margin:0;padding-left:20px;display:grid;gap:3px}
+:root{--ao:#7a2e6b;--ao-soft:#f6e9f3}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ao:#d68fc8;--ao-soft:#2c1b28}}
+:root[data-theme="dark"]{--ao:#d68fc8;--ao-soft:#2c1b28}
+</style>
+
+<style>.fag-bar{display:block;margin:0;padding:6px 14px;background:#231a2e;font:600 15px/1.2 system-ui,-apple-system,sans-serif;position:relative;z-index:50}.fag-bar a{display:inline-flex;align-items:center;min-height:36px;color:#f0b84c;text-decoration:none}</style>
+<nav class="fag-bar" aria-label="App"><a href="../">‹ All guides</a></nav>
+<div class="wrap">
+<header class="top">
+  <span class="mono kicker">Arkham Horror · 2005 base game</span>
+  <h1>Arkham Horror Casebook</h1>
+  <p class="lede">Rules reference for the original second edition, with the official FAQ (v2.0, December 2012) built in. Matched to the second-printing rulebook; Errata tags mark only the rules that rulebook doesn't have. Base game only.</p>
+  <div class="legend">
+    <span><span class="pill err-p">Errata</span> the FAQ changes a rule in your rulebook</span>
+    <span><span class="pill faq-p">FAQ</span> official clarification</span>
+    <span><span class="pill chk-p">House rule</span> how your group plays it</span>
+  </div>
+</header>
+
+<nav class="tabbar" role="tablist" aria-label="Sections">
+  <button type="button" role="tab" id="t-quick" data-tab="quick">Quick Reference</button>
+  <button type="button" role="tab" id="t-rules" data-tab="rules">Rules</button>
+  <button type="button" role="tab" id="t-inv" data-tab="investigators">Investigators</button>
+  <button type="button" role="tab" id="t-ao" data-tab="ancient">Ancient Ones</button>
+  <button type="button" role="tab" id="t-board" data-tab="board">The Board</button>
+  <button type="button" role="tab" id="t-faq" data-tab="faq">FAQ &amp; Errata</button>
+</nav>
+
+<div class="searchrow" id="searchrow">
+  <input class="fld" id="q" type="search" placeholder="Search the rules (e.g. Outskirts, delayed, seal)" aria-label="Search the rules">
+  <p id="search-note" hidden></p>
+</div>
+
+<!-- ============ QUICK REFERENCE ============ -->
+<div class="panelset" data-panel="quick">
+<section>
+  <div class="sec-head"><span class="mono muted">At the table</span><h2>A turn, step by step</h2>
+  <p class="muted small">Pick a chart, then follow the arrows. Phases I to IV go investigator by investigator, starting with the lead investigator (the rulebook's "first player"), and everyone finishes before the next phase starts. Mythos happens once for the group.</p></div>
+  <div class="card pc-card">
+    <div class="pcrow"><span class="mono muted">Players</span>
+      <div class="pcbar" id="pcbar" role="group" aria-label="Number of players"></div></div>
+    <p class="small muted" id="pc-note">Choose your player count to put your numbers into the charts and tables.</p>
+    <div class="pcrow"><span class="mono muted">Ancient One</span>
+      <div class="pcbar aobar" id="aobar" role="group" aria-label="Ancient One"></div></div>
+    <p class="small muted" id="ao-note">Choose the Ancient One to put its rules into the charts, right where they apply.</p>
+  </div>
+  <div class="card fc-card">
+    <div class="phasebar" role="tablist" aria-label="Chart" id="phasebar"></div>
+    <p class="fc-who" id="fc-who"></p>
+    <p class="fc-who" id="fc-hint" hidden>Swipe sideways to see the whole chart.</p>
+    <div class="fc" id="fc"></div>
+    <div class="fc-links" id="fc-links"></div>
+    <div class="fc-notes" id="fc-notes"></div>
+    <div class="fc-nav"><button type="button" class="btn ghost" id="fc-prev">Previous</button><button type="button" class="btn" id="fc-next">Next</button></div>
+  </div>
+  <div class="card print-card">
+    <h3>Printouts</h3>
+    <p class="small muted">A one-page turn tracker for a cube, and every chart on its own landscape page. Both cover every player count.</p>
+    <div class="row" id="dl-row" hidden>
+      <button type="button" class="btn" id="dl-tracker">Download the tracker</button>
+      <button type="button" class="btn ghost" id="dl-charts">Download the charts</button>
+    </div>
+    <p class="small muted" id="dl-note">Each download is a web page: open it in your browser and print it in landscape.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="mono muted">At the table</span><h2>Checks and combat</h2></div>
+  <div class="cards">
+    <div class="card"><h3>Skill checks</h3>
+      <ul class="small">
+        <li>Roll dice equal to the skill plus or minus the modifier.</li>
+        <li>Each <span class="die">5</span> or <span class="die">6</span> is a success. You need 1 unless a difficulty is listed.</li>
+        <li>Blessed: <span class="die">4</span>+ succeeds. Cursed: only <span class="die">6</span>.</li>
+        <li>0 or fewer dice: automatic fail, but you can still spend clues.</li>
+        <li>After any roll, spend clues one at a time for +1 die each.</li>
+      </ul>
+      <div class="tbl"><table><tr><th>Check</th><th>Skill</th><th>Modifier</th></tr>
+        <tr><td>Evade</td><td>Sneak</td><td>Monster's awareness</td></tr>
+        <tr><td>Horror</td><td>Will</td><td>Monster's horror rating</td></tr>
+        <tr><td>Combat</td><td>Fight</td><td>Combat rating; difficulty = toughness</td></tr>
+        <tr><td>Spell</td><td>Lore</td><td>Spell's casting modifier</td></tr>
+        <tr><td>Close gate</td><td>Fight or Lore</td><td>Number on the gate</td></tr>
+      </table></div>
+    </div>
+    <div class="card"><h3>Combat</h3>
+      <ol class="small">
+        <li><b>Horror check</b>, once per combat. Fail: lose the Sanity shown.</li>
+        <li><b>Fight or flee.</b> Fight: Combat check with up to 2 hands of weapons and spells; you need successes equal to toughness in one roll. Flee: Evade check.</li>
+        <li><b>Fail either:</b> lose the Stamina shown, then go back to step 2.</li>
+        <li><b>Win:</b> take the monster as a trophy (not Endless ones).</li>
+      </ol>
+      <p class="small muted">Failing an evade during movement deals combat damage and starts combat. Combat ends your movement.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="mono muted">At the table</span><h2>By player count</h2></div>
+  <div class="card"><div class="tbl"><table class="num" id="pc-table">
+    <tr><th>Players</th><th class="n">1</th><th class="n">2</th><th class="n">3</th><th class="n">4</th><th class="n">5</th><th class="n">6</th><th class="n">7</th><th class="n">8</th></tr>
+    <tr><td>Monster limit in Arkham</td><td class="n">4</td><td class="n">5</td><td class="n">6</td><td class="n">7</td><td class="n">8</td><td class="n">9</td><td class="n">10</td><td class="n">11</td></tr>
+    <tr><td>Outskirts maximum</td><td class="n">7</td><td class="n">6</td><td class="n">5</td><td class="n">4</td><td class="n">3</td><td class="n">2</td><td class="n">1</td><td class="n">0</td></tr>
+    <tr><td>Open gates that wake the Ancient One</td><td class="n">8</td><td class="n">8</td><td class="n">7</td><td class="n">7</td><td class="n">6</td><td class="n">6</td><td class="n">5</td><td class="n">5</td></tr>
+    <tr><td>Monsters when a new gate opens</td><td class="n">1</td><td class="n">1</td><td class="n">1</td><td class="n">1</td><td class="n">2</td><td class="n">2</td><td class="n">2</td><td class="n">2</td></tr>
+  </table></div>
+  <p class="small muted">The monster limit counts Arkham and the Sky, not the Outskirts. When the Outskirts overflow, return all of their monsters to the cup and raise terror by 1. If there are more investigators than players, count investigators. <span class="pill faq-p">FAQ</span></p></div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="mono muted">At the table</span><h2>Lookup tables</h2></div>
+  <div class="cards">
+    <div class="card"><h3>Terror track</h3>
+      <div class="tbl"><table>
+        <tr><th>Level</th><th>Effect</th></tr>
+        <tr><td>Each +1</td><td>Return a random Ally from the Ally deck to the box.</td></tr>
+        <tr><td>3</td><td>General Store closes (move anyone there to Rivertown streets).</td></tr>
+        <tr><td>6</td><td>Curiositie Shoppe closes (to Northside streets).</td></tr>
+        <tr><td>9</td><td>Ye Olde Magick Shoppe closes (to Uptown streets).</td></tr>
+        <tr><td>10</td><td>Arkham is overrun: no monster limit. All Outskirts monsters go back to the cup. <span class="pill err-p">Errata</span></td></tr>
+        <tr><td>Past 10</td><td>Each further +1 adds a doom token instead.</td></tr>
+      </table></div></div>
+    <div class="card"><h3>Monster movement</h3>
+      <div class="tbl"><table>
+        <tr><th>Border</th><th>Movement</th></tr>
+        <tr><td>Black</td><td>Normal: 1 area along the matching arrow.</td></tr>
+        <tr><td>Yellow</td><td>Stationary: never moves.</td></tr>
+        <tr><td>Red</td><td>Fast: 2 areas; stops on reaching an investigator.</td></tr>
+        <tr><td>Blue</td><td>Flying: to an investigator in a connected street (lowest Sneak first), else to the Sky. From the Sky it swoops to an investigator in any street.</td></tr>
+        <tr><td>Green</td><td>Special: follow the text on the back.</td></tr>
+      </table></div>
+      <p class="small muted">A monster sharing an area with an investigator doesn't move. Ties go to the lead investigator.</p></div>
+    <div class="card"><h3>Monster abilities</h3>
+      <div class="tbl"><table>
+        <tr><th>Ability</th><th>Effect</th></tr>
+        <tr><td>Ambush</td><td>Once combat starts, you can't flee.</td></tr>
+        <tr><td>Endless</td><td>Never a trophy; back to the cup when defeated.</td></tr>
+        <tr><td>Physical / Magical Resistance</td><td>That type of bonus is halved, rounded up.</td></tr>
+        <tr><td>Physical / Magical Immunity</td><td>That type of bonus counts for nothing.</td></tr>
+        <tr><td>Nightmarish X</td><td>Lose X Sanity even when you pass the Horror check.</td></tr>
+        <tr><td>Overwhelming X</td><td>Lose X Stamina even when you win the fight.</td></tr>
+      </table></div></div>
+    <div class="card" id="statuses"><h3>Statuses</h3>
+      <div class="tbl"><table>
+        <tr><th>Status</th><th>What happens</th></tr>
+        <tr><td>Delayed</td><td>Marker on its side. Next Movement Phase: stand up only.</td></tr>
+        <tr><td>Insane (0 Sanity)</td><td>Discard half your items and clues (round down) and any Retainer. Go to Arkham Asylum at 1 Sanity. No more encounters this turn.</td></tr>
+        <tr><td>Unconscious (0 Stamina)</td><td>Same discards. Go to St. Mary's Hospital at 1 Stamina.</td></tr>
+        <tr><td>Either, in an Other World</td><td>Same discards, then Lost in Time and Space.</td></tr>
+        <tr><td>Lost in Time and Space</td><td>Delayed in that box. Lose next turn; return to Arkham at the start of the Upkeep after.</td></tr>
+        <tr><td>Arrested</td><td>Lose half your money, go to the Jail Cell, delayed. Next Movement: stand up in the Police Station.</td></tr>
+        <tr><td>Devoured</td><td>Sanity and Stamina both 0 at once, or a maximum drops to 0. Discard everything but trophies; draw a new investigator.</td></tr>
+      </table></div></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="mono muted">At the table</span><h2>How the game ends</h2></div>
+  <div class="cards">
+    <div class="card"><h3>You win if</h3><ul class="small">
+      <li><b>Gates closed:</b> you close the last open gate and hold gate trophies at least equal to the number of players.</li>
+      <li><b>Gates sealed:</b> 6 elder signs are on the board.</li>
+      <li><b>Ancient One banished:</b> you win the final battle.</li></ul></div>
+    <div class="card"><h3>The Ancient One wakes if</h3><ul class="small">
+      <li>The doom track fills.</li>
+      <li>Too many gates are open (see the player-count table).</li>
+      <li>A gate must open and no gate markers are left.</li>
+      <li>A monster must be drawn and the cup is empty.</li>
+      <li>Terror is 10 and monsters in Arkham equal twice the normal limit.</li></ul></div>
+  </div>
+</section>
+</div>
+
+<!-- ============ RULES ============ -->
+<div class="panelset" data-panel="rules">
+<section>
+  <div class="sec-head"><span class="mono muted">Rules in detail</span><h2>The full rules</h2>
+  <p class="muted small">Written from the 2005 rulebook. Tap a heading to open it.</p></div>
+  <div class="stack">
+
+  <details><summary>Setup</summary><div class="body">
+    <ol>
+      <li>Put the board out. Set terror to 0. Lay out the 9 location decks, the gate deck, Mythos deck, gate markers, doom tokens, and the activity, closed, and explored markers at one end. Put the investigator decks, special cards, Sanity and Stamina tokens, and money at the other.</li>
+      <li>Place 1 clue on each unstable location (red diamond).</li>
+      <li>Choose a lead investigator (the rulebook's "first player") at random.</li>
+      <li>Deal each player an investigator at random, or choose them in turn order.</li>
+      <li>Pick the Ancient One at random or together. Resolve any setup effect on its sheet.</li>
+      <li>Sort the investigator cards into decks.</li>
+      <li>In turn order, each player takes their Fixed Possessions.</li>
+      <li>Shuffle the Common Item, Unique Item, Spell, and Skill decks.</li>
+      <li>Each player draws their Random Possessions (abilities like Monterey Jack's apply).</li>
+      <li>Take Sanity and Stamina equal to your maximums. Place your 3 skill sliders on any stops (the Focus limit doesn't apply here).</li>
+      <li>Fill the monster cup. Mask monsters go in only when Nyarlathotep is the Ancient One.</li>
+      <li>Shuffle the gate and Mythos decks and the 16 gate markers.</li>
+      <li>Place each investigator on their Home location. Return unused sheets to the box.</li>
+      <li>Draw and resolve the first Mythos card. If it's a Rumor, discard it and draw again. Add a doom token when that first gate opens. Then the first turn begins.</li>
+    </ol>
+    <div class="err"><span class="tag">Errata · FAQ v2.0</span>Also redraw if the first card shows no gate. Keep drawing until you get a card that opens a gate.</div>
+  </div></details>
+
+  <details><summary>Investigators and skills</summary><div class="body">
+    <ul>
+      <li>Your sheet sets maximum Sanity and Stamina. Current values can never go above them.</li>
+      <li>Six skills sit in three linked pairs on sliders: <b>Speed/Sneak</b>, <b>Fight/Will</b>, <b>Lore/Luck</b>. Raising one lowers its partner.</li>
+      <li>Focus is how many stops you can move sliders in total each Upkeep, split however you like.</li>
+      <li>Skill bonuses also apply to the special checks built on that skill. A bonus to a special check (like +2 to Evade) doesn't apply to plain checks of that skill.</li>
+    </ul>
+    <h4>Which skill does what</h4>
+    <div class="tbl"><table>
+      <tr><th>Skill</th><th>Used for</th></tr>
+      <tr><td>Speed</td><td>Movement points</td></tr>
+      <tr><td>Sneak</td><td>Evade checks</td></tr>
+      <tr><td>Fight</td><td>Combat checks, closing gates</td></tr>
+      <tr><td>Will</td><td>Horror checks</td></tr>
+      <tr><td>Lore</td><td>Casting spells, closing gates</td></tr>
+      <tr><td>Luck</td><td>The most common encounter check</td></tr>
+    </table></div>
+  </div></details>
+
+  <details><summary>Skill checks and clues</summary><div class="body">
+    <ul>
+      <li>A check names a skill, a modifier, and sometimes a difficulty (default 1).</li>
+      <li>Roll dice equal to the skill plus or minus the modifier. Modifiers change how many dice you roll, never the results.</li>
+      <li>Each 5 or 6 is a success. You pass if successes meet the difficulty.</li>
+      <li>If modifiers drop you to 0 or fewer dice, you fail automatically, but clues still add dice.</li>
+      <li>After any check, pass or fail, spend clues one at a time. Each adds a die.</li>
+    </ul>
+    <div class="faq"><span class="tag">FAQ</span>A reroll rerolls every die rolled for the check so far, including clue dice, so spend clues before rerolling. You can't choose to fail a check or ignore successes.</div>
+  </div></details>
+
+  <details><summary>Phase I: Upkeep</summary><div class="body">
+    <ol>
+      <li><b>Refresh</b> exhausted cards. Effects about refreshing happen in this step.</li>
+      <li><b>Upkeep actions:</b> do every "Upkeep:" effect on your cards, in any order. They're mandatory. Other "start of turn" effects happen here too.</li>
+      <li><b>Adjust skills</b> by up to your Focus.</li>
+    </ol>
+    <p class="small">Blessing, Curse, Bank Loan, and Retainer get no roll in the first Upkeep after you gain them.</p>
+    <div class="faq"><span class="tag">FAQ</span>Gaining a second Blessing, Curse, or Retainer counts as new, so it also skips the next roll.</div>
+    <p class="small">An investigator who is Lost in Time and Space and not delayed returns to Arkham at the start of Upkeep, but can't pick up clues there that turn. <span class="pill faq-p">FAQ</span></p>
+  </div></details>
+
+  <details><summary>Phase II: Movement</summary><div class="body">
+    <h4>In Arkham</h4>
+    <ul>
+      <li>Gain movement points equal to Speed. 1 point moves you one area along a yellow line (location to street, street to street, street to location).</li>
+      <li>Leaving an area with monsters, or ending your move in one, means you must evade or fight each monster there, one at a time in any order.</li>
+      <li>Pass an Evade check and you may continue. Fail and the monster deals its combat damage and combat starts. Combat ends your movement even if you win.</li>
+      <li>Ending your move on a location with clues lets you take any or all of them. Passing through doesn't count.</li>
+    </ul>
+    <div class="faq"><span class="tag">FAQ</span>Clues are picked up only at the very end of the move, after you've dealt with monsters there (or when a Mythos card puts one on your space).</div>
+    <h4>In an Other World</h4>
+    <ul>
+      <li>No movement points, and you can't use items that need them.</li>
+      <li>In the first (left) area, move to the second (right) area.</li>
+      <li>In the second area, return to Arkham on any open gate to that world and put an explored marker under you. If no matching gate is open, you're Lost in Time and Space.</li>
+      <li>On the turn you return, you don't have to evade or fight monsters at the gate.</li>
+    </ul>
+    <h4>Delayed</h4>
+    <ul><li>Your marker lies on its side. In your next Movement Phase you only stand it up. You get no movement points, can't use movement items or spells, and must still evade or fight monsters in your space. You can still trade.</li></ul>
+    <div class="faq"><span class="tag">FAQ</span>Delayed is either on or off; you can't be double delayed. If you're delayed during combat, you stand up in your next Movement Phase. "Stay here next turn" means delayed. "Lose your next turn" means skip every phase except Mythos.</div>
+  </div></details>
+
+  <details><summary>Combat</summary><div class="body">
+    <h4>Reading a monster</h4>
+    <ul>
+      <li><b>Movement side:</b> border color (movement type), awareness (top right, modifies Evade), dimension symbol (bottom right).</li>
+      <li><b>Combat side:</b> horror rating and Sanity loss (bottom left), combat rating and Stamina damage (bottom right), toughness (blood drops, bottom center).</li>
+    </ul>
+    <h4>Combat sequence</h4>
+    <ol>
+      <li><b>Horror check:</b> Will plus the horror rating. Fail and lose the Sanity shown. Only once per combat, and never if you evaded.</li>
+      <li><b>Fight or flee.</b>
+        <ul><li>Flee: Evade check. Pass and combat ends. Fail and take damage, then choose again.</li>
+        <li>Fight: Fight plus the combat rating, with successes equal to toughness in one roll. Partial successes do nothing.</li></ul></li>
+      <li><b>Damage:</b> each failed check costs the Stamina shown. If you're still standing, return to step 2.</li>
+      <li>A defeated monster becomes your trophy, unless it's Endless.</li>
+    </ol>
+    <h4>Weapons, spells, and hands</h4>
+    <ul>
+      <li>You have 2 hands for weapons and spells combined.</li>
+      <li>Weapon bonuses apply automatically. Spells must be cast first: pay the Sanity cost, then pass a Lore check with the casting modifier. A failed cast gives nothing but still uses its hands that round.</li>
+      <li>Physical weapons are weak against many monsters. Magical bonuses work on almost everything.</li>
+    </ul>
+    <ul><li>A weapon or spell bonus lasts only while you keep its hands on it. Let go and the bonus ends; a refreshed spell has to be cast again.</li></ul>
+    <div class="faq"><span class="tag">FAQ</span>One-shot weapons last one check. Spells last until combat ends while you keep hands on them, then exhaust. "Any Phase" spells can be cast at any point in combat, even before the Horror check. Resistance and Immunity reduce only the combat bonus, not a weapon's other effects. A combat neither side can win ends with your Sanity dropping to 0.</div>
+  </div></details>
+
+  <details><summary>Phase III: Arkham Encounters</summary><div class="body">
+    <ul>
+      <li>Only investigators on a location take part. Streets and Other Worlds have no Arkham encounter.</li>
+      <li><b>No gate:</b> shuffle the neighborhood's deck, draw one card, and read the entry for your location. Or use the location's special ability instead (see The Board).</li>
+      <li><b>Open gate:</b> you're drawn through to the first area of that Other World. If you have an explored marker, you aren't drawn through and may try to close the gate instead.</li>
+    </ul>
+    <h4>"A monster appears"</h4>
+    <ul><li>Draw a monster from the cup and evade or fight it, even if the monster limit is full.</li></ul>
+    <ul><li>That monster leaves the board afterward. Defeat it and you may keep it as a trophy; otherwise it goes back in the cup.</li><li>If the card says a gate and a monster appear, both stay on the board.</li></ul>
+    <div class="err"><span class="tag">Errata · FAQ v2.0</span>Anyone at the location when a gate appears from an encounter is drawn through and delayed, the same as in the Mythos Phase.</div>
+    <p class="small">Monsters and gates never appear in a sealed location, whatever a card says.</p>
+  </div></details>
+
+  <details><summary>Phase IV: Other World Encounters</summary><div class="body">
+    <ul>
+      <li>Each investigator in an Other World draws gate cards one at a time. A card whose color doesn't match any colored circle on that world goes to the bottom of the deck.</li>
+      <li>On the first match, read the entry for your world, or the "Other" entry if yours isn't listed.</li>
+      <li>Then put the card on the bottom of the gate deck.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>Closing and sealing gates</summary><div class="body">
+    <h4>Closing</h4>
+    <ul>
+      <li>You need an explored marker: go through the gate, finish both areas of the Other World, and come back to that gate.</li>
+      <li>In the Arkham Encounters Phase, make a Fight or Lore check (your choice) with the gate's modifier.</li>
+      <li>Pass: take the gate marker as a gate trophy. Every monster in Arkham, the Sky, and the Outskirts with that gate's dimension symbol goes back to the cup.</li>
+      <li>Fail: try again next turn, as long as you don't leave. Leaving discards the explored marker.</li>
+    </ul>
+    <h4>Sealing</h4>
+    <ul>
+      <li>Right after closing, spend 5 clues. Flip an unused doom token to its elder sign side and put it on the location. Gates and monsters can never appear there again.</li>
+      <li><b>Elder Sign item:</b> no check and no clues needed, just be there with an explored marker. Lose 1 Sanity and 1 Stamina, then take a doom token off the Ancient One's track as the seal. Return the card to the box. This is one of the only ways to lower doom.</li>
+    </ul>
+    <div class="faq"><span class="tag">FAQ</span>Only gates at unstable locations can be sealed. A gate closed by a card effect goes to the bottom of the gate stack and can't be sealed.</div>
+  </div></details>
+
+  <details><summary>Phase V: Mythos</summary><div class="body">
+    <p>Draw the top Mythos card and resolve it in this order. Anyone can run this phase; the lead investigator makes the choices and breaks ties.</p>
+    <h4>1. Open gate and spawn monster</h4>
+    <ul>
+      <li><b>Elder sign there:</b> nothing happens.</li>
+      <li><b>No gate there:</b> add a doom token (if it fills the track, go straight to the final battle). Place a random gate marker face up and discard any clues there. Anyone there is drawn through and delayed. Place a monster there; over the limit, it goes to the Outskirts.</li>
+      <li><b>Gate already open there:</b> a monster surge.</li>
+    </ul>
+    <ul><li>With 5 or more players, a new gate brings 2 monsters instead of 1.</li>
+    <li><b>Surge:</b> draw monsters equal to the number of open gates or the number of players, whichever is greater. Spread them as evenly as you can over the open gates, with no gate getting more than the surging gate. If some would go over the limit, decide placement before drawing, then draw them unseen; the lead investigator breaks ties.</li></ul>
+    <h4>2. Place a clue</h4>
+    <ul><li>Put a clue on the named location, unless a gate is open there. An investigator there may take it right away.</li></ul>
+    <h4>3. Move monsters</h4>
+    <ul>
+      <li>Monsters whose symbol is in the white box follow white arrows; black box, black arrows. Two-color arrows count for both.</li>
+      <li>See the movement table in Quick Reference. Monsters in the Sky count toward the limit.</li>
+    </ul>
+    <h4>4. Resolve the card</h4>
+    <ul>
+      <li><b>Headline:</b> resolve it, then discard to the bottom of the deck.</li>
+      <li><b>Environment:</b> stays in play. A new Environment replaces the old one.</li>
+      <li><b>Rumor:</b> stays until its pass or fail condition happens. If a Rumor is already out, ignore the new one's special text (still open its gate and move monsters).</li>
+      <li>Activity and closed markers come off when their card leaves play.</li>
+    </ul>
+    <div class="faq"><span class="tag">FAQ</span>Environments without "in Arkham" also affect investigators in Other Worlds. Environments win over other Mythos effects when they conflict. "In Arkham" doesn't include the Outskirts. Activity markers are only reminders.</div>
+  </div></details>
+
+  <details><summary>Monster limit, Outskirts, and terror</summary><div class="body">
+    <ul>
+      <li><b>Monster limit:</b> players + 3, counting monsters in Arkham and the Sky. Monsters that appear from encounters and leave don't count, and neither does the Outskirts.</li>
+      <li>A monster that would go over the limit goes to the Outskirts.</li>
+      <li><b>Outskirts maximum:</b> 8 minus the number of players. When it overflows, all Outskirts monsters go back to the cup and terror rises by 1.</li>
+      <li><b>Terror</b> never goes down. Each step returns a random Ally from the deck to the box. Shops close at 3, 6, and 9, and at 10 the limit disappears. See the terror table in Quick Reference.</li>
+    </ul>
+    <div class="err"><span class="tag">Errata · FAQ v2.0</span>When terror reaches 10, all Outskirts monsters also go back to the cup.</div>
+  </div></details>
+
+  <details><summary>Items, allies, and special cards</summary><div class="body">
+    <ul>
+      <li><b>Common and Unique Items, Spells:</b> all count as items, including for the half-items discard. Elder Signs are Unique Items.</li>
+      <li><b>Skills:</b> permanent bonuses or rerolls. Not items.</li>
+      <li><b>Allies:</b> the strongest cards, found at Ma's Boarding House or at unstable locations. Not items.</li>
+      <li>Buying "at list price" means paying the price printed on the card.</li>
+      <li>You can hold only one each of Retainer, Bank Loan, Silver Twilight Membership, and Blessing or Curse.</li>
+    </ul>
+    <h4>Special card text</h4>
+    <div class="tbl"><table>
+      <tr><th>Card</th><th>What it does</th></tr>
+      <tr><td>Retainer</td><td>Upkeep: gain $2, then roll a die; discard it on a 1.</td></tr>
+      <tr><td>Bank Loan</td><td>Gain $10 when you take it. Upkeep: roll; on 1–3 pay $1 or discard all your items and this card, and you can't borrow again. Any phase: pay $10 to repay it.</td></tr>
+      <tr><td>Blessing</td><td>4, 5, and 6 are successes. Upkeep: roll; discard on a 1.</td></tr>
+      <tr><td>Curse</td><td>Only 6 is a success. Upkeep: roll; discard on a 1.</td></tr>
+      <tr><td>Silver Twilight Membership</td><td>Encounters at the Silver Twilight Lodge happen in the Inner Sanctum instead.</td></tr>
+      <tr><td>Deputy of Arkham</td><td>Take the Deputy's Revolver and Patrol Wagon too. Upkeep: gain $1. A title, not an item.</td></tr>
+      <tr><td>Deputy's Revolver</td><td>Physical weapon, +3 combat, 1 hand. Can't be lost or stolen unless you allow it.</td></tr>
+      <tr><td>Patrol Wagon</td><td>Movement: move to any street or location in Arkham instead of your normal move. Roll after each combat and each return from an Other World; return it to the box on a 1.</td></tr>
+    </table></div>
+    <ul class="small">
+      <li>Blessed and Cursed cancel: gaining one discards the other.</li>
+      <li>You can't choose to default on a Bank Loan. <span class="pill faq-p">FAQ</span></li>
+      <li>The Deputy stays Deputy when arrested and ignores the Curfew Mythos card. The Patrol Wagon skips monsters along the way, but you still deal with monsters where you start and finish. <span class="pill faq-p">FAQ</span></li>
+    </ul>
+    <div class="faq"><span class="tag">FAQ</span>"Cannot be lost or stolen" protects an item when you go insane or unconscious, default on a loan, or a card tells you to lose or have items stolen.</div>
+  </div></details>
+
+  <details><summary>Money, trophies, and trading</summary><div class="body">
+    <ul>
+      <li><b>Monster trophies</b> are worth their toughness; <b>gate trophies</b> are spent whole at locations like the River Docks and Science Building.</li>
+      <li>Spent monster trophies go back in the cup. Spent gate trophies go to the bottom of the gate stack.</li>
+      <li>You keep unspent trophies even if you're devoured.</li>
+    </ul>
+    <div class="faq"><span class="tag">FAQ</span>Count a monster's current toughness, including modifiers in play. You can overspend, but you get no change.</div>
+    <h4>Trading</h4>
+    <ul><li>Investigators in the same location, street, or Other World area can trade money, Common Items, Unique Items, and Spells. Not during combat.</li></ul>
+    <div class="err"><span class="tag">Errata · FAQ v2.0</span>Your rulebook says "before, during, or after movement." The FAQ narrows that: trading happens only in the Movement Phase (before, during, or after you move), plus the Refresh step of the final battle. Delayed investigators can still trade. You can also trade the Deputy's Revolver and Patrol Wagon. Clues, Allies, Skills, Retainers, Loans, Blessings, Curses, trophies, and the Deputy title can't be traded.</div>
+  </div></details>
+
+  <details><summary>Insanity, unconsciousness, and being devoured</summary><div class="body">
+    <ul>
+      <li><b>Insane or unconscious in Arkham:</b> discard half your items and half your clues (round down) and any Retainer. Insane: Arkham Asylum at 1 Sanity. Unconscious: St. Mary's Hospital at 1 Stamina. No more encounters this turn.</li>
+      <li><b>In an Other World:</b> same discards, at least 1 Sanity and Stamina, then Lost in Time and Space.</li>
+      <li><b>Lost in Time and Space:</b> delayed in that box. Lose your next turn (stand up in Movement). At the start of the following Upkeep, move to any location or street in Arkham.</li>
+      <li><b>Arrested:</b> lose half your money (round down), go to the Jail Cell, and you're delayed. Next Movement Phase, stand up in the main Police Station.</li>
+    </ul>
+    <ul><li><b>Devoured:</b> Sanity and Stamina hit 0 at the same time, or if either maximum drops to 0. Discard everything but unspent trophies, shuffle your sheet back, and draw a new investigator, who starts at the beginning of the next turn (FAQ).</li></ul>
+    <div class="faq"><span class="tag">FAQ</span>With only one item, you keep it (half of 1 rounds down to 0). You can pay a spell's Sanity cost with all your Sanity if it covers the cost; you go insane after the check, pass or fail.</div>
+  </div></details>
+
+  <details><summary>The Ancient One and the final battle</summary><div class="body">
+    <ul>
+      <li>Each new gate adds a doom token. The Ancient One's sheet shows its worshippers (stronger monsters of one kind), its power (in play all game), its combat rating, and its attack.</li>
+      <li>If it wakes before the track is full, fill the track before the battle.</li>
+    </ul>
+    <h4>Before the battle</h4>
+    <ul>
+      <li>Discard any Environment and Rumor in play.</li>
+      <li>Investigators Lost in Time and Space are devoured and out of the game.</li>
+    </ul>
+    <ul><li>Stop collecting money and rolling for Retainers and Bank Loans.</li></ul>
+    <div class="err"><span class="tag">Errata · FAQ v2.0</span>Nobody can gain clues once the final battle starts.</div>
+    <h4>Each round</h4>
+    <ol>
+      <li><b>Refresh:</b> a full Upkeep (refresh, abilities, sliders). Pass the lead investigator marker left. Everyone counts as being in the same place for trading and abilities.</li>
+      <li><b>Investigators attack:</b> in turn order, each makes a Combat check with the Ancient One's combat rating. Successes are pooled. Each time the pool reaches the number of players (counting eliminated ones), remove a doom token and reset. Remove the last one and you win.</li>
+      <li><b>Ancient One attacks:</b> resolve its attack against each investigator. Anyone reduced to 0 Sanity or Stamina is devoured and out, with no replacement. If everyone is devoured, you lose.</li>
+    </ol>
+    <div class="faq"><span class="tag">FAQ</span>The Ancient One's "stirs in its sleep" power stays on during the battle. If a devoured investigator caused the awakening, no replacement is drawn, and the successes needed per doom token stay the same.</div>
+  </div></details>
+
+  <details><summary>Winning and scoring</summary><div class="body">
+    <ul>
+      <li><b>Close the gates:</b> close the last open gate while holding gate trophies at least equal to the number of players. The trophy you just took counts; spent ones don't.</li>
+      <li><b>Seal the gates:</b> 6 or more elder signs on the board wins immediately.</li>
+      <li><b>Banish the Ancient One:</b> remove every doom token in the final battle.</li>
+    </ul>
+    <h4>Score</h4>
+    <div class="tbl"><table>
+      <tr><th>Item</th><th>Points</th></tr>
+      <tr><td>Start</td><td>Highest number on the Ancient One's doom track</td></tr>
+      <tr><td>Terror level</td><td>Subtract it</td></tr>
+      <tr><td>Each unpaid Bank Loan</td><td>−1</td></tr>
+      <tr><td>Each elder sign played</td><td>−1</td></tr>
+      <tr><td>Each unspent gate trophy</td><td>+1</td></tr>
+      <tr><td>Every 3 unspent monster trophies</td><td>+1</td></tr>
+      <tr><td>Each sane, surviving investigator</td><td>+1</td></tr>
+    </table></div>
+    <p class="small">First Citizen of Arkham: the player with the most gate trophies, then most monster trophies.</p>
+  </div></details>
+
+  <details><summary>Odds and ends</summary><div class="body">
+    <ul>
+      <li><b>Discards</b> go face down on the bottom of their deck. Location decks are shuffled before every draw.</li>
+      <li><b>Timing:</b> when effects happen together, players choose the order; the lead investigator decides if you can't agree.</li>
+      <li><b>Card actions</b> can be used any time in their phase when conditions are met, but an encounter you've drawn must be finished first.</li>
+      <li>"Cost" and "sacrifice" mean the same thing. You can't spend or give away a resource you don't have.</li>
+    </ul>
+    <div class="faq"><span class="tag">FAQ</span>"Search the deck for a card" means take it and reshuffle. "Take the first card of a type" means flip until you find one and put the rest on the bottom.</div>
+  </div></details>
+
+  </div>
+</section>
+</div>
+
+<!-- ============ INVESTIGATORS ============ -->
+<div class="panelset" data-panel="investigators">
+<section>
+  <div class="sec-head"><span class="mono muted">Base game · 16 investigators</span><h2>Investigators</h2>
+  <p class="muted small">Skill sliders show the four stops on each track, left to right; the two skills in a pair move together. Starting money, items, and home are from the back of each sheet.</p></div>
+  <div class="row">
+    <label class="mono muted" for="inv-sort">Sort by</label>
+    <select class="fld sel" id="inv-sort">
+      <option value="name">Name</option><option value="sanity">Sanity (high first)</option><option value="stamina">Stamina (high first)</option><option value="focus">Focus (high first)</option>
+      <option value="Speed">Best Speed</option><option value="Sneak">Best Sneak</option><option value="Fight">Best Fight</option><option value="Will">Best Will</option><option value="Lore">Best Lore</option><option value="Luck">Best Luck</option>
+    </select>
+  </div>
+  <div class="cards" id="inv-cards"></div>
+</section>
+</div>
+
+<!-- ============ ANCIENT ONES ============ -->
+<div class="panelset" data-panel="ancient">
+<section>
+  <div class="sec-head"><span class="mono muted">Base game · 8 Ancient Ones</span><h2>Ancient Ones</h2>
+  <p class="muted small">Doom track length is the number of doom tokens before it wakes, and the starting point for your score. "While it slumbers" powers are on all game, final battle included. <span class="pill faq-p">FAQ</span></p></div>
+  <div class="card small"><b>Attacks that get worse:</b> most attack checks start at +1 and drop by 1 each round of the final battle (+0 in round 2, −1 in round 3, and so on).</div>
+  <div class="cards" id="ao-cards"></div>
+</section>
+</div>
+
+<!-- ============ THE BOARD ============ -->
+<div class="panelset" data-panel="board">
+<section>
+  <div class="sec-head"><span class="mono muted">The board</span><h2>Location special abilities</h2>
+  <p class="muted small">Use one instead of drawing an encounter there.</p></div>
+  <div class="card small"><ul>
+    <li>You must be able to pay the full cost.</li>
+    <li>Not allowed if a gate is open at the location.</li>
+    <li>Once per turn per investigator.</li>
+    <li>Using one isn't an encounter.</li>
+  </ul>
+  <div class="faq"><span class="tag">FAQ</span>Shopping at the Curiositie Shoppe or General Store, you must buy one of the three items if you can afford one. The other two go to the bottom of the deck. You need at least $1 to shop at the General Store even though some items cost $0.</div>
+  <div class="chk"><span class="tag">House rule</span>At the General Store, buying is optional. Look at the three Common Items and buy one or none; any you don't buy go to the bottom of the deck. The Curiositie Shoppe still follows the FAQ.</div></div>
+</section>
+<section>
+  <div class="sec-head"><span class="mono muted">The board</span><h2>Neighborhoods</h2>
+  <p class="muted small"><span class="pill st">Stable</span> green diamond: gates and monsters never open there. <span class="pill un">Unstable</span> red diamond: gates open and clues appear; start with 1 clue each.</p></div>
+  <div class="cards" id="hoods"></div>
+</section>
+</div>
+
+<!-- ============ FAQ & ERRATA ============ -->
+<div class="panelset" data-panel="faq">
+<section>
+  <div class="sec-head"><span class="mono muted">Official FAQ v2.0 · Dec 2012</span><h2>Errata</h2>
+  <p class="muted small">The only FAQ errata your second-printing rulebook doesn't already include. Everything else the FAQ corrected is already in your book.</p></div>
+  <div class="stack" id="errata-list"></div>
+</section>
+<section>
+  <div class="sec-head"><span class="mono muted">Official FAQ v2.0 · Dec 2012</span><h2>Clarifications</h2>
+  <p class="muted small">These don't change the printed rules; they settle common questions.</p></div>
+  <div class="stack" id="faq-list"></div>
+</section>
+</div>
+
+<footer>
+  <b>Sources</b>
+  <ul>
+    <li>Arkham Horror rulebook (Fantasy Flight Games, 2005), via the Rulespal transcription.</li>
+    <li>Arkham Horror FAQ, version 2.0 (Fantasy Flight Games, December 5, 2012).</li>
+    <li>Arkham Horror Reference Guide v3.21 (fan glossary built from the rulebooks and FAQ).</li>
+    <li>Arkham Horror (Second Edition) Wiki: location special abilities, neighborhoods, and special card text.</li>
+  </ul>
+  <p>Fan-made reference for personal use. Arkham Horror is a trademark of Fantasy Flight Games.</p>
+</footer>
+</div>
+
+<script src="../lib/mermaid.min.js"></script>
+<script>
+const HOODS=[
+ ["Northside",[["Curiositie Shoppe","st","Shop: draw 3 Unique Items, buy 1 at list price; the others go to the bottom."],["Newspaper","st",""],["Train Station","st",""]]],
+ ["Downtown",[["Arkham Asylum","st","Psychiatric Care: regain 1 Sanity free, or pay $2 to restore Sanity to maximum."],["Bank of Arkham","st","Bank Loan: take a Bank Loan if you don't have one."],["Independence Square","un",""]]],
+ ["Easttown",[["Hibb's Roadhouse","un",""],["Police Station","st","Deputized: spend 10 toughness of monster trophies, 2 gate trophies, or 5 toughness plus 1 gate trophy to become Deputy of Arkham."],["Velma's Diner","st",""]]],
+ ["Merchant District",[["River Docks","st","Shady Character: spend 5 toughness of monster trophies or 1 gate trophy to gain $5."],["The Unnamable","un",""],["Unvisited Isle","un",""]]],
+ ["Rivertown",[["Black Cave","un",""],["General Store","st","Shop: draw 3 Common Items, buy 1 at list price; the others go to the bottom. House rule: buying here is optional. Closes at terror 3."],["Graveyard","un",""]]],
+ ["Miskatonic University",[["Administration Building","st","Classes: pay $8 to draw 2 Skills; keep 1."],["Library","st",""],["Science Building","un","Dissection: spend 5 toughness of monster trophies or 1 gate trophy to gain 2 clues."]]],
+ ["French Hill",[["Silver Twilight Lodge","un","With a Silver Twilight Membership, your encounters here happen in the Inner Sanctum."],["The Witch House","un",""]]],
+ ["Southside",[["Historical Society","un",""],["Ma's Boarding House","st","Recruit: spend 10 toughness of monster trophies, 2 gate trophies, or 5 toughness plus 1 gate trophy to take any Ally from the deck."],["South Church","st","Blessing: spend 5 toughness of monster trophies or 1 gate trophy to make any investigator Blessed."]]],
+ ["Uptown",[["St. Mary's Hospital","st","Medical Care: regain 1 Stamina free, or pay $2 to restore Stamina to maximum."],["Woods","un",""],["Ye Olde Magick Shoppe","st","Magic Lessons: pay $5 to draw 2 Spells; keep 1. Closes at terror 9."]]]
+];
+const SHOPCLOSE={"Curiositie Shoppe":" Closes at terror 6."};
+const hoodEl=document.getElementById('hoods');
+hoodEl.innerHTML=HOODS.map(([n,locs])=>`<div class="card hood"><h3>${n}</h3><div class="tbl"><table class="loc">${locs.map(([l,s,a])=>`<tr><td>${l}<br><span class="pill ${s}">${s==='st'?'Stable':'Unstable'}</span></td><td>${(a||'<span class="muted">No special ability</span>')+(SHOPCLOSE[l]||'')}</td></tr>`).join('')}</table></div></div>`).join('');
+
+const ERRATA=[
+ ["Setup","If the first Mythos card shows no gate, discard it and draw again (your rulebook covers Rumors only). Keep drawing until a card opens a gate."],
+ ["Gates","Anyone at the location when a gate appears from an encounter is drawn through and delayed, the same as in the Mythos Phase."],
+ ["Terror","When terror reaches 10, all Outskirts monsters go back to the cup."],
+ ["Final battle","Nobody can gain clues once the final battle starts."],
+ ["Trading","Trading happens only during the Movement Phase (before, during, or after moving), plus the final battle's Refresh step. Delayed investigators can trade. Clues, Allies, Skills, Retainers, Loans, Blessings, Curses, trophies, and the Deputy title can't be traded."]
+];
+const FAQS=[
+ ["Players","When there are more investigators than players, rules that count players count investigators instead."],
+ ["Upkeep","Refresh effects happen in the Refresh step; other \"start of Upkeep\" or \"start of turn\" effects happen in the Upkeep Actions step."],
+ ["Locations","A stable location has a green diamond or an elder sign. An unstable location has a red diamond and no elder sign."],
+ ["Locations","Special abilities are optional, must be fully payable, work once per turn per investigator, and aren't encounters."],
+ ["Shops","At the Curiositie Shoppe or General Store, you must buy one of the three items if you can afford one. (House rule: buying at the General Store is optional.)"],
+ ["Clues","Pick up clues only at the end of your move, after dealing with monsters, or when a Mythos card places one on your space."],
+ ["Monsters","Returning investigators may choose which monsters at the gate to engage, but only during the Movement Phase."],
+ ["Gates","Only gates at unstable locations can be sealed. Gates closed by card effects go to the bottom of the stack and can't be sealed."],
+ ["Gates","Closing a gate returns matching monsters from the Outskirts too."],
+ ["Other Worlds","No movement points there, and no movement items."],
+ ["Delayed","Delayed is on or off; there's no double delay. A delayed investigator can stand up and trade but can't move or use movement items or spells, and must still evade or fight monsters in the space."],
+ ["Turns","\"Lose your next turn\" skips every phase except Mythos. \"Stay here next turn\" means delayed."],
+ ["Combat","Bonuses last while hands are on the card. One-shot weapons last one check. Spells last until combat ends, then exhaust. A failed cast still uses its hands for that round."],
+ ["Combat","\"Any Phase\" spells can be cast at any point in combat, even before the Horror check."],
+ ["Combat","If neither side can win, your Sanity drops to 0, you go insane, and combat ends."],
+ ["Combat","Resistance and Immunity reduce only the combat bonus, not a weapon's other effects."],
+ ["Flying","From the Sky, flying monsters go to the street investigator with the lowest Sneak; the lead investigator breaks ties."],
+ ["Checks","Rerolls cover every die rolled so far, clue dice included. Spend clues before rerolling. You can't choose to fail."],
+ ["Spells","Spells count as items. You can spend all your Sanity on a spell if it covers the full cost; you go insane after the check."],
+ ["Items","Losing half your items rounds down, so with one item you keep it. \"Cannot be lost or stolen\" applies to insanity, unconsciousness, loan defaults, and cards that make you lose items."],
+ ["Bank Loan","You can't choose to default."],
+ ["Deputy","Arrest doesn't remove Deputy status, and the Deputy ignores Curfew. The Patrol Wagon skips monsters on the way but not at the start or end."],
+ ["Trophies","Count current toughness, with modifiers. You can overspend but get no change."],
+ ["Mythos","Environments without \"in Arkham\" also affect Other Worlds. Environments win over conflicting Mythos effects. \"In Arkham\" excludes the Outskirts. Activity markers are only reminders."],
+ ["Final battle","Investigators get a full Upkeep each round and count as being in the same place for trading and abilities. The Ancient One's always-on power stays on."],
+ ["Final battle","If a devoured investigator caused the awakening, no replacement is drawn, and successes needed per doom token don't change."],
+ ["Searching","\"Search for a card\" means take it and reshuffle. \"First card of a type\" means flip until found and put the rest on the bottom."],
+ ["Timing","Card actions can be used any time in their phase, but a drawn encounter must be finished first. \"Cost\" and \"sacrifice\" are the same thing."]
+];
+const row=(cls,lab)=>([t,x])=>`<div class="${cls}"><span class="tag">${lab} · ${t}</span>${x}</div>`;
+document.getElementById('errata-list').innerHTML=ERRATA.map(row('err','Errata')).join('');
+document.getElementById('faq-list').innerHTML=FAQS.map(row('faq','FAQ')).join('');
+
+/* ---------- player count ---------- */
+const GATELIM=[8,8,7,7,6,6,5,5];
+let PC=0; try{PC=+localStorage.getItem('ah-pc')||0}catch(e){}
+if(!(PC>=1&&PC<=8))PC=0;
+function V(p=PC,a=AOSEL){
+  const AX={A:AOR[a]||{},AON:a&&AOR[a]?a:'',SEAL:(AOR[a]&&AOR[a].sealN)||5};
+  if(!p) return {...AX,N:'the number of players',NN:'players',ML:'players + 3',OUT:'8 − players',GL:'the gate limit',MG:'1 monster (2 at 5+ players)',SURGE:'players or open gates, whichever is more',ML2:'twice the limit'};
+  return {...AX,N:String(p),NN:String(p),ML:String(p+3),OUT:String(8-p),GL:String(GATELIM[p-1]),MG:p>=5?'2 monsters':'1 monster',SURGE:`${p} or the number of open gates, whichever is more`,ML2:String(2*(p+3))};
+}
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+/* ---------- Ancient One rules, keyed to where they bite ---------- */
+const AOR={
+ "Azathoth":{doom:14,slumber:"Absolute Destruction: if Azathoth wakes, you lose.",worship:"Maniacs: toughness +1.",combat:"Maniacs: toughness +1.",wake:"If Azathoth wakes, you lose. There is no final battle.",final:"No final battle: if Azathoth wakes, you lose."},
+ "Cthulhu":{doom:13,slumber:"Dreams of Madness: every investigator's maximum Sanity and maximum Stamina are 1 lower.",worship:"Cultists: horror −2, horror damage 2 Sanity.",upkeep:"Maximum Sanity and Stamina are 1 lower, all game.",horror:"Cultists: horror −2, horror damage 2 Sanity.",rating:"−6",def:"Special (see attack)",start:"",attack:"Each investigator lowers maximum Sanity or Stamina by 1 (their choice). Then put 1 doom token back on his track, if it isn't full."},
+ "Hastur":{doom:13,slumber:"The King in Yellow: sealing a gate costs 8 clues instead of 5.",worship:"Cultists are flying, with combat rating −2.",seal:"Sealing costs 8 clues, not 5.",sealN:8,mmove:"Cultists are flying monsters.",combat:"Cultists fly, with combat rating −2.",rating:"− the terror level",def:"Physical Resistance",start:"",attack:"Each investigator passes a Luck (+1) check or loses 2 Sanity."},
+ "Ithaqua":{doom:11,slumber:"Icy Winds: anyone in a street at the end of the Mythos Phase loses 1 Stamina. Weather cards lose their special effect.",worship:"Cultists: toughness +2.",move:"Icy Winds: try not to end in a street.",mcard:"Weather card: ignore only its special effect.",mend:"Icy Winds: anyone in a street loses 1 Stamina.",combat:"Cultists: toughness +2.",rating:"−3",def:"None",start:"Each investigator rolls a die for each item they have and discards it on a failure.",attack:"Each investigator passes a Fight (+1) check or loses 2 Stamina."},
+ "Nyarlathotep":{doom:11,slumber:"A Thousand Masks: all 5 Mask monsters go in the cup at setup.",worship:"Cultists are Endless.",setup:"Add all 5 Mask monsters to the cup.",defeat:"Cultists are Endless: back to the cup, no trophy.",rating:"−4",def:"Magical Resistance",start:"Any investigator with no clues is devoured.",attack:"Each investigator passes a Lore (+1) check or loses 1 clue. Anyone left with no clues is devoured."},
+ "Shub-Niggurath":{doom:12,slumber:"Black Goat of the Woods: every monster's toughness is 1 higher.",worship:"Dark Young are Endless.",combat:"Every monster: toughness +1.",defeat:"Dark Young are Endless: back to the cup, no trophy.",rating:"−5",def:"Physical Immunity",start:"Any investigator with no monster trophies is devoured.",attack:"Each investigator passes a Sneak (+1) check or loses 1 monster trophy. Anyone left with none is devoured."},
+ "Yig":{doom:10,slumber:"Yig's Anger: add a doom token whenever a Cultist is defeated or an investigator is Lost in Time and Space.",worship:"Cultists: combat rating +0, combat damage 4 Stamina.",lits:"Lost in Time and Space adds a doom token.",combat:"Cultists: combat +0, damage 4 Stamina.",defeat:"Defeating a Cultist adds a doom token.",rating:"−3",def:"None",start:"Every investigator is Cursed. Anyone already Cursed is devoured.",attack:"Each investigator passes a Speed (+1) check or loses 1 Sanity and 1 Stamina."},
+ "Yog-Sothoth":{doom:12,slumber:"The Key and the Gate: closing a gate takes one extra success, and anyone Lost in Time and Space is devoured.",worship:"Cultists: Magical Immunity, combat rating −1.",close:"Closing needs one extra success.",lits:"Lost in Time and Space: devoured.",combat:"Cultists: Magical Immunity, combat −1.",rating:"−5",def:"Magical Immunity",start:"Any investigator with no gate trophies is devoured.",attack:"Each investigator passes a Will (+1) check or loses 1 gate trophy. Anyone left with none is devoured."}
+};
+const AONAMES=Object.keys(AOR);
+let AOSEL=''; try{AOSEL=localStorage.getItem('ah-ao')||''}catch(e){}
+if(!(AOSEL in AOR))AOSEL='';
+function WR(t,n=34,small){const w=String(t).split(' ');const L=[];let c='';for(const x of w){if((c+' '+x).trim().length>n&&c){L.push(c);c=x}else c=(c+' '+x).trim()}if(c)L.push(c);return small?L.map(l=>`<small>${l}</small>`).join('<br/>'):L.join('<br/>')}
+function H(v,key,anchor,id){const t=v.A[key];return t?`\n${anchor} -.- AO${id}["★ ${v.AON}<br/>${WR(t,30)}"]\nclass AO${id} ao;`:''}
+const NKEYS={upkeep:['setup','upkeep'],movement:['move','lits'],arkham:['close','seal'],other:['lits'],mythos:['mmove','mcard','mend'],monsters:['horror','combat','defeat'],limits:['wake'],final:['final','start','attack']};
+function AONOTE(v,id){
+  if(!v.AON)return '';
+  const items=(NKEYS[id]||[]).filter(k=>v.A[k]).map(k=>`<li>${k==='start'?'<b>Start of battle:</b> ':k==='attack'?'<b>Its attack:</b> ':''}${esc(v.A[k])}</li>`);
+  if(id==='final'&&v.A.rating)items.unshift(`<li><b>Combat rating</b> ${esc(v.A.rating)}; <b>defense:</b> ${esc(v.A.def)}.</li>`);
+  return items.length?`<div class="aonote"><b>★ ${esc(v.AON)} this game</b><ul>${items.join('')}</ul></div>`:'';
+}
+
+/* ---------- charts ---------- */
+const CHARTS=[
+ {id:'upkeep',rn:'I',name:'Upkeep',who:'Each investigator, starting with the lead investigator.'},
+ {id:'movement',rn:'II',name:'Movement',who:'Each investigator, starting with the lead investigator. Trading is allowed any time this phase, except during combat.'},
+ {id:'arkham',rn:'III',name:'Arkham',who:'Each investigator on a location, starting with the lead investigator.'},
+ {id:'other',rn:'IV',name:'Other World',who:'Each investigator in an Other World, starting with the lead investigator.'},
+ {id:'mythos',rn:'V',name:'Mythos',who:'Once for the whole group. Anyone can run it; the lead investigator makes the choices and breaks ties.'},
+ {id:'monsters',rn:'⚔',name:'Monsters',who:'Whenever you meet a monster: during Movement, or when a card says one appears.'},
+ {id:'limits',rn:'!',name:'Limits',who:'Check this whenever a gate opens, a monster is placed, terror rises, or doom is added.'},
+ {id:'final',rn:'☠',name:'Final Battle',who:'If the Ancient One wakes. Against Azathoth, there is no battle: you lose.'}
+];
+const CIDX=Object.fromEntries(CHARTS.map((c,i)=>[c.id,i]));
+const GONAME={monsters:'Monster Encounters',limits:'Limits & Awakening',final:'Final Battle',status:'Statuses table'};
+
+const MER={
+upkeep:v=>`flowchart TD
+A(["Each investigator,<br/>from the lead investigator"]) --> B{{"Lost in Time and Space<br/>and not delayed?"}}
+B -- Yes --> C["Return to any location<br/>or street in Arkham"]
+B -- No --> D
+C --> D["1. Refresh<br/><small>turn exhausted cards upright</small>"]
+D --> E["2. Upkeep actions<br/><small>Retainer, Bank Loan, Blessing,</small><br/><small>Curse, Deputy, abilities</small><br/><small>no roll the first Upkeep</small><br/><small>after gaining a card</small>"]
+E --> F["3. Move skill sliders<br/><small>up to your Focus, in total</small>"]
+F --> Z{{"Everyone<br/>done?"}}
+Z -- No --> A
+Z -- Yes --> Y(["On to II Movement"])${H(v,'upkeep','F','u1')}
+class B,Z q;class A,Y t;`,
+movement:v=>`flowchart TD
+A(["Each investigator,<br/>from the lead investigator"]) --> B{{"Delayed?"}}
+B -- Yes --> C["1. Stand your marker up<br/><small>no movement; from the Jail Cell,</small><br/><small>stand up in the Police Station</small>"]
+C --> C2{{"Monsters in<br/>your space?"}}
+C2 -- Yes --> GO_monsters_1["Evade or fight each<br/><small>see Monster Encounters</small>"] --> Z
+C2 -- No --> Z
+B -- No --> D{{"In an<br/>Other World?"}}
+D -- Yes --> E{{"In the first<br/>(left) area?"}}
+E -- Yes --> F["2. Move to the<br/>second area"] --> Z
+E -- No --> G{{"Gate to this world<br/>open in Arkham?"}}
+G -- Yes --> H["2. Return through it<br/>and take an explored marker<br/><small>monsters at that gate</small><br/><small>wait until next turn</small>"] --> Z
+G -- No --> I["Lost in Time<br/>and Space"] --> Z
+D -- No --> J["3. Movement points = Speed<br/><small>leaving your gate</small><br/><small>discards your explored marker</small>"]
+J --> K["Move 1 area per point<br/><small>along the yellow lines</small>"]
+K --> L{{"Monsters where you<br/>start, pass, or stop?"}}
+L -- Yes --> GO_monsters_2["4. Evade or fight each<br/><small>see Monster Encounters</small>"]
+GO_monsters_2 --> O{{"Any combat?"}}
+O -- Yes --> P["Your movement ends"] --> Q
+O -- No --> M
+L -- No --> M{{"Points left and<br/>want to keep going?"}}
+M -- Yes --> K
+M -- No --> Q["5. Take any clues<br/>where you stopped"]
+Q --> Z{{"Everyone<br/>done?"}}
+Z -- No --> A
+Z -- Yes --> Y(["On to III Arkham Encounters"])
+${H(v,'move','K','m1')}${H(v,'lits','I','m2')}
+class B,C2,D,E,G,L,O,M,Z q;class A,Y t;class GO_monsters_1,GO_monsters_2 go;`,
+arkham:v=>`flowchart TD
+A(["Each investigator,<br/>from the lead investigator"]) --> B{{"On a location?<br/><small>streets have no encounter</small>"}}
+B -- No --> Z
+B -- Yes --> C{{"Gate open<br/>here?"}}
+C -- No --> L{{"Use the location's<br/>special ability?"}}
+L -- Yes --> L1["Pay and resolve it<br/><small>see The Board</small>"] --> Z
+L -- No --> N["Draw from the<br/>neighborhood deck<br/><small>read your location's entry</small>"]
+N --> N1{{"Does it bring a<br/>monster or a gate?"}}
+N1 -->|No| Z
+N1 -->|A monster| GO_monsters_1["Evade or fight it<br/><small>see Monster Encounters;</small><br/><small>then it leaves the board</small>"] --> Z
+N1 -->|A gate| G1["Gate and its monster stay<br/><small>you are drawn through</small><br/><small>and delayed</small>"] --> GO_limits_1["Check limits<br/><small>see Limits</small>"] --> Z
+C -- Yes --> D{{"Explored<br/>marker?"}}
+D -- No --> E["Drawn through<br/><small>to the first area;</small><br/><small>not delayed</small>"] --> Z
+D -- Yes --> S{{"Using an<br/>Elder Sign item?"}}
+S -- Yes --> S1["Closed and sealed<br/><small>lose 1 Sanity and 1 Stamina;</small><br/><small>remove 1 doom token;</small><br/><small>matching monsters to the cup</small>"] --> W
+S -- No --> F["Close it<br/><small>Fight or Lore + gate modifier</small>"]
+F --> G{{"Pass?"}}
+G -- No --> H["Stay; try again<br/>next turn"] --> Z
+G -- Yes --> I["Take the gate as a trophy<br/><small>matching monsters go</small><br/><small>back to the cup</small>"]
+I --> J{{"Seal it now?<br/><small>${v.SEAL} clues; now or never</small>"}}
+J -- Yes --> K["Place an elder sign"] --> W
+J -- No --> W
+W{{"6 elder signs, or no<br/>open gates and ${v.NN}+<br/>gate trophies?"}}
+W -- Yes --> WIN(["You win"])
+W -- No --> Z
+Z{{"Everyone<br/>done?"}} -- No --> A
+Z -- Yes --> Y(["On to IV Other World"])
+${H(v,'close','F','a1')}${H(v,'seal','J','a2')}
+class B,C,L,N1,D,S,G,J,W,Z q;class A,Y,WIN t;class GO_monsters_1,GO_limits_1 go;`,
+other:v=>`flowchart TD
+A(["Each investigator in<br/>an Other World"]) --> C["Draw gate cards<br/><small>until the color matches</small><br/><small>a color on your world</small>"]
+C --> F{{"Your world<br/>named on it?"}}
+F -- Yes --> G["Read your world's entry"] --> R
+F -- No --> I["Read the Other entry"] --> R
+R{{"What does<br/>it do?"}}
+R -->|A monster appears| GO_monsters_1["Evade or fight it<br/><small>see Monster Encounters;</small><br/><small>then it leaves</small>"] --> H
+R -->|Return to Arkham| R2["Come out at an open gate<br/>to this world<br/><small>take an explored marker</small>"] --> H
+R -->|Stay here next turn| R3["You are delayed"] --> H
+R -->|Anything else| H
+H["Card to the bottom<br/>of the gate deck"] --> Z{{"Everyone<br/>done?"}}
+Z -- No --> A
+Z -- Yes --> Y(["On to V Mythos"])
+${H(v,'lits','R','o1')}
+class F,R,Z q;class A,Y t;class GO_monsters_1 go;`,
+mythos:v=>`flowchart TD
+A(["Once for the group"]) --> A1["1. Draw a Mythos card"]
+A1 --> B{{"What is at the<br/>gate location?"}}
+B -->|Elder sign| C["Nothing opens"] --> F
+B -->|Open gate| D["Monster surge<br/><small>draw ${v.SURGE}</small><br/><small>plan spots first, then draw blind</small>"] --> GO_limits_1["Check monster limits<br/><small>see Limits</small>"] --> F
+B -->|Neither| E1["Add a doom token<br/><small>track full: see Limits</small>"]
+E1 --> E2["Open a gate there<br/><small>discard its clues; anyone there</small><br/><small>is drawn through and delayed</small>"]
+E2 --> E3["Place ${v.MG} there"]
+E3 --> GO_limits_2["Check gate and<br/>monster limits<br/><small>see Limits</small>"] --> F
+F["2. Place the clue<br/><small>not on an open gate;</small><br/><small>anyone there picks it up</small>"]
+F --> G["3. Move monsters<br/><small>white box: white arrows</small><br/><small>black box: black arrows</small>"]
+G --> H{{"4. Card type?"}}
+H -->|Headline| I["Resolve it, then discard"] --> P
+H -->|Environment| J["Stays out<br/><small>replaces the old one</small>"] --> P
+H -->|Rumor| K["Stays out<br/><small>ignore it if a Rumor is out</small>"] --> P
+P["5. Pass the lead<br/>investigator marker left"] --> Q(["New turn: I Upkeep"])
+${H(v,'mmove','G','y1')}${H(v,'mcard','H','y2')}${H(v,'mend','P','y3')}
+class B,H q;class A,Q t;class GO_limits_1,GO_limits_2 go;`,
+monsters:v=>`flowchart TD
+A(["A monster in your space<br/><small>take them one at a time,</small><br/><small>in any order</small>"]) --> B{{"Evade<br/>or fight?"}}
+B -->|Evade| C["Evade check<br/><small>Sneak + awareness</small>"]
+C --> C1{{"Pass?"}}
+C1 -- Yes --> M
+C1 -- No --> C2["Lose the Stamina shown;<br/>combat starts"] --> H
+B -->|Fight| H["Horror check, once<br/><small>Will + horror rating;</small><br/><small>fail: lose the Sanity shown</small><br/><small>no horror rating: skip it</small>"]
+H --> X1{{"Still sane and<br/>conscious?"}}
+X1 -- No --> GO_status_1["Insane or unconscious<br/><small>see Statuses</small>"]
+X1 -- Yes --> D{{"Fight<br/>or flee?"}}
+D -->|Fight| E["Combat check<br/><small>Fight + combat rating</small><br/><small>+ weapons and spells, 2 hands</small><br/><small>successes ≥ toughness</small>"]
+E --> E1{{"Win?"}}
+E1 -- Yes --> F["Take it as a trophy<br/><small>Endless: back to the cup</small>"] --> M
+E1 -- No --> G["Lose the Stamina shown"]
+D -->|Flee| J["Evade check<br/><small>Sneak + awareness</small>"]
+J --> J1{{"Pass?"}}
+J1 -- Yes --> M
+J1 -- No --> G
+G --> X2{{"Still sane and<br/>conscious?"}}
+X2 -- Yes --> D
+X2 -- No --> GO_status_2["Insane or unconscious<br/><small>see Statuses</small>"]
+M{{"More monsters<br/>here?"}} -- Yes --> B
+M -- No --> Z(["Done<br/><small>any combat ended your movement</small>"])
+${H(v,'horror','H','x1')}${H(v,'combat','E','x2')}${H(v,'defeat','F','x3')}
+class B,C1,X1,D,E1,J1,X2,M q;class A,Z t;class GO_status_1,GO_status_2 go;`,
+limits:v=>`flowchart TD
+M0(["A monster is placed"]) --> M1{{"Monster cup<br/>empty?"}}
+M1 -- Yes --> AW
+M1 -- No --> M1b{{"Terror at 10?"}}
+M1b -- Yes --> T3
+M1b -- No --> M2{{"More than ${v.ML} monsters<br/>in Arkham and the Sky?"}}
+M2 -- No --> OK1(["Carry on"])
+M2 -- Yes --> M3["The extra monster<br/>goes to the Outskirts"]
+M3 --> M4{{"More than ${v.OUT}<br/>in the Outskirts?"}}
+M4 -- No --> OK1
+M4 -- Yes --> M5["All Outskirts monsters<br/>go back to the cup"] --> T0
+T0(["Terror rises by 1"]) --> T1{{"Terror<br/>already 10?"}}
+T1 -- Yes --> D0
+T1 -- No --> T2["Raise it; remove a random Ally<br/><small>3: General Store closes</small><br/><small>6: Curiositie Shoppe closes</small><br/><small>9: Ye Olde Magick Shoppe closes</small><br/><small>10: no monster limit; Outskirts</small><br/><small>monsters back to the cup</small>"]
+T2 --> T3{{"Terror 10 and<br/>${v.ML2} monsters<br/>in Arkham?"}}
+T3 -- Yes --> AW
+T3 -- No --> OK2(["Carry on"])
+G0(["A gate opens"]) --> G1{{"Was a gate<br/>marker left?"}}
+G1 -- No --> AW
+G1 -- Yes --> G2{{"${v.GL} or more<br/>gates open now?"}}
+G2 -- Yes --> AW
+G2 -- No --> OK3(["Carry on"])
+D0(["A doom token is added"]) --> D1{{"Doom track<br/>full?"}}
+D1 -- Yes --> AW
+D1 -- No --> OK4(["Carry on"])
+AW(["The Ancient One awakens"]) --> AZ{{"Azathoth?"}}
+AZ -- Yes --> LOSE(["You lose"])
+AZ -- No --> GO_final_1["Final Battle<br/><small>see Final Battle</small>"]
+class M1,M1b,M2,M4,T1,T3,G1,G2,D1,AZ q;class M0,T0,G0,D0,OK1,OK2,OK3,OK4,LOSE t;class AW bad;class GO_final_1 go;`,
+final:v=>`flowchart TD
+A(["The Ancient One awakens"]) --> B["Prepare<br/><small>fill the doom track</small><br/><small>discard the Environment and Rumor</small><br/><small>Lost in Time and Space: devoured</small><br/><small>no more money, Retainer, or Loan rolls</small><br/><small>no one can gain clues</small>"]
+B --> C["Start of battle<br/>${v.AON?(v.A.start?WR(v.A.start,40,true):"<small>no special effect</small>"):"<small>see Ancient Ones</small>"}"]
+C --> R1["1. Refresh<br/><small>a full Upkeep; trade freely;</small><br/><small>pass the lead investigator marker</small>"]
+R1 --> R2["2. Investigators attack<br/><small>each rolls Fight ${v.A.rating?v.A.rating:"+ its combat rating"};</small><br/><small>pool the successes</small>${v.A.def&&v.A.def!=="None"?`<br/><small>its defense: ${v.A.def}</small>`:""}"]
+R2 --> R3["Remove 1 doom token<br/>for every ${v.N==='the number of players'?'[players]':v.N} successes"]
+R3 --> W{{"Last doom<br/>token gone?"}}
+W -- Yes --> WIN(["You win"])
+W -- No --> R4["3. The Ancient One attacks<br/>${v.A.attack?WR(v.A.attack,40,true)+"<br/><small>it gets worse each round;</small>":"<small>everyone, and it gets worse each round;</small>"}<br/><small>0 Sanity or Stamina: devoured</small>"]
+R4 --> L{{"Everyone<br/>devoured?"}}
+L -- Yes --> LOSE(["You lose"])
+L -- No --> R1
+${H(v,'final','A','f1')}
+class W,L q;class A,WIN,LOSE t;`
+};
+
+const NOTES={
+upkeep:v=>`<ul>
+<li><b>Refresh first:</b> "start of turn" and "start of Upkeep" effects happen in step 2, not step 1. <span class="pill faq-p">FAQ</span></li>
+<li><b>New cards:</b> no Retainer or Bank Loan roll in the first Upkeep after you get the card.</li>
+<li><b>Blessed or Cursed:</b> roll for it each Upkeep, as the card says.</li>
+<li><b>Lost in Time and Space:</b> you lose a turn there, then come back at the start of the following Upkeep.</li></ul>`,
+movement:v=>`<ul>
+<li><b>Trading:</b> only in the Movement Phase, before, during, or after moving. Money, items, and spells; not clues, Allies, or Skills. <span class="pill err-p">Errata</span></li>
+<li><b>Clues:</b> only where you stop, after dealing with monsters there. Passing through doesn't count.</li>
+<li><b>Returning from an Other World:</b> you skip the monsters at that gate this turn, but you can choose to fight them. Next turn you deal with them as usual.</li>
+<li><b>Delayed:</b> you can stand up and trade, but not move or use movement items or spells. You still face monsters in your space. <span class="pill faq-p">FAQ</span></li>
+<li><b>After combat:</b> you can still use Movement Phase cards; you just can't move.</li></ul>`,
+arkham:v=>`<ul>
+<li><b>Closing is your encounter.</b> Pass or fail, you don't draw a location card too.</li>
+<li><b>Seal now or never:</b> sealing happens right after closing. If you're short on clues, you can stay on the open gate with your explored marker and close it later, once you have 5.</li>
+<li><b>Sealing</b> works only at unstable locations. Gates closed by card effects can't be sealed. <span class="pill faq-p">FAQ</span></li>
+<li><b>Gates from encounter cards:</b> anyone there is drawn through and delayed. <span class="pill err-p">Errata</span></li>
+<li><b>Monsters from encounter cards</b> never stay on the board: win and keep it, or it goes back to the cup.</li>
+<li><b>Shops:</b> if you can afford one of the three cards, you must buy one. <span class="pill chk-p">House rule</span> Buying at the General Store is optional.</li></ul>`,
+other:v=>`<ul>
+<li><b>Returned to Arkham by a card:</b> come out at any open gate to the world you were in, with an explored marker. <span class="pill faq-p">FAQ</span></li>
+<li><b>Lost in Time and Space:</b> no explored marker.</li>
+<li><b>Delayed in an Other World:</b> you're still delayed after returning. Stand up in the next Movement Phase.</li>
+<li><b>No movement points</b> and no movement items in Other Worlds. <span class="pill faq-p">FAQ</span></li></ul>`,
+mythos:v=>`<ul>
+<li><b>Monster surge:</b> spread the monsters as evenly as you can; the surging gate gets at least as many as any other. Decide where they go before drawing; draw them unseen.</li>
+<li><b>New gate:</b> ${v.MG} per new gate.</li>
+<li><b>Activity and closed markers:</b> place any the card calls for; they're reminders only. <span class="pill faq-p">FAQ</span></li>
+<li><b>Monster movement:</b> black border 1 area, red 2 areas, yellow never moves, blue flies, green follows its own text. A monster stops when it reaches an investigator.</li>
+<li><b>Flying:</b> from the Sky, it swoops onto the street investigator with the lowest Sneak; the lead investigator breaks ties.</li>
+<li><b>No fights now:</b> monsters only move. Investigators deal with them in their next Movement Phase.</li></ul>`,
+monsters:v=>`<ul>
+<li><b>Ambush:</b> no fleeing once combat starts. <b>Endless:</b> never a trophy.</li>
+<li><b>Resistance:</b> that type of bonus is halved. <b>Immunity:</b> that type of bonus counts for nothing. Physical means weapons; magical means magic weapons and spells.</li>
+<li><b>Nightmarish X:</b> lose X Sanity even when you pass the horror check. <b>Overwhelming X:</b> lose X Stamina even when you win.</li>
+<li><b>Spells:</b> pay the Sanity, then pass a Lore check with the casting modifier. The bonus lasts while your hands stay on the spell.</li>
+<li><b>Clues:</b> after any roll, spend them one at a time for +1 die each.</li></ul>`,
+limits:v=>`<div class="tblwrap"><table class="mini">${PCROWS(v)}</table></div>
+<p class="small muted">If one person plays more than one investigator, count investigators instead of players. <span class="pill faq-p">FAQ</span></p>`,
+final:v=>`<ul>
+<li><b>Attacks get worse:</b> most Ancient One attack checks start at +1 and drop by 1 each round.</li>
+<li><b>Its slumber power</b> stays on during the battle. <span class="pill faq-p">FAQ</span></li>
+<li><b>Devoured investigators</b> are out for good, and no replacement is drawn. The successes needed per doom token don't change.</li>
+<li>Each Ancient One's attack, defenses, and start-of-battle effect are on the Ancient Ones tab.</li></ul>`
+};
+
+const PCLINES=[['Monster limit (Arkham and Sky)',p=>p+3],['Outskirts maximum',p=>8-p],['Open gates that wake the Ancient One',p=>GATELIM[p-1]],['Monsters per new gate',p=>p>=5?2:1],['Gate trophies needed to win',p=>p],['Final battle successes per doom token',p=>p]];
+function PCROWS(v,mark=PC){
+  const h=`<tr><th>Players</th>${[1,2,3,4,5,6,7,8].map(p=>`<th class="n${p===mark?' pc-on':''}">${p}</th>`).join('')}</tr>`;
+  return h+PCLINES.map(([l,f])=>`<tr><td>${l}</td>${[1,2,3,4,5,6,7,8].map(p=>`<td class="n${p===mark?' pc-on':''}">${f(p)}</td>`).join('')}</tr>`).join('');
+}
+
+/* tracker steps, shared with the printout */
+const TRACK=[
+ {rn:'I',c:'#3d5a80',t:'#e8edf4',l:'#b9c6d8',name:'Upkeep',loop:'each investigator',steps:['Lost in Time and Space? Return to Arkham','Refresh exhausted cards','Upkeep actions and rolls','Move sliders, up to your Focus']},
+ {rn:'II',c:'#2f6b47',t:'#e5f0e8',l:'#b5d0bd',name:'Movement',loop:'each investigator',steps:['Delayed? Stand up only, then face monsters in your space','Other World: first area to second, or return (explored marker)|Just returned? Skip the monsters at that gate this turn.','Arkham: move up to your Speed','Monsters where you start, pass, or stop? Evade or fight each','Take clues where you stop']},
+ {rn:'III',c:'#9a6a12',t:'#f7eedb',l:'#e0c995',name:'Arkham Encounters',loop:'each investigator',steps:['Street? No encounter','Open gate, no explored marker: drawn through','Open gate, explored: close it (seal now: 5 clues or Elder Sign)','No gate: special ability or encounter card|A monster from a card leaves afterward. A gate from a card stays; check limits.','Win? 6 elder signs, or no open gates and enough gate trophies']},
+ {rn:'IV',c:'#6a4c93',t:'#eee8f5',l:'#cbbde0',name:'Other World Encounters',loop:'each investigator',steps:['Draw gate cards until a color matches','Resolve the entry; card to the bottom']},
+ {rn:'V',c:'#34383f',t:'#ecedef',l:'#bfc3c9',name:'Mythos',loop:'once for the group',steps:['Draw a Mythos card','Gate opens (+1 doom), monster surge, or nothing','Check limits: gates, monsters, Outskirts, terror','Place the clue','Move monsters|They only move. Investigators face them in their next Movement.','Headline, Environment, or Rumor|Rumor in play? Resolve its ongoing effect and check its pass and fail conditions.','Pass the lead investigator marker left']}
+];
+
+/* ---------- mermaid ---------- */
+let merOK=false,merN=0,fcIdx=0,MER_CLASS='';
+const LIGHT={aof:'#f4e6f1',aos:'#7a2e6b',panel:'#ffffff',bg:'#f6f7f4',ink:'#1a2420',muted:'#56635d',line:'#9aa59f',acc:'#2c6a5c',accs:'#d8ebe5',err:'#9b2f27',errs:'#f5dfdb',brass:'#7d5f17',brasss:'#f1e7cc'};
+function isDark(){const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
+function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function pal(light){
+  if(light) return LIGHT;
+  return {aof:isDark()?'#34202f':'#f4e6f1',aos:isDark()?'#d68fc8':'#7a2e6b',panel:cssv('--panel'),bg:cssv('--bg'),ink:cssv('--ink'),muted:cssv('--muted'),line:cssv('--line'),acc:cssv('--accent'),accs:cssv('--accent-soft'),err:cssv('--err'),errs:cssv('--err-soft'),brass:cssv('--brass'),brasss:cssv('--brass-soft')};
+}
+function initMer(light){
+  if(!window.mermaid)return false;
+  const v=pal(light);
+  mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:'base',
+    fontFamily:'"Source Sans 3",system-ui,sans-serif',
+    themeVariables:{darkMode:light?false:isDark(),fontSize:'16px',primaryColor:v.bg,primaryTextColor:v.ink,primaryBorderColor:v.line,lineColor:v.muted,textColor:v.ink,edgeLabelBackground:v.panel,mainBkg:v.bg,nodeBorder:v.line,clusterBkg:v.panel},
+    flowchart:{curve:'basis',htmlLabels:true,useMaxWidth:true,nodeSpacing:22,rankSpacing:34,padding:8}});
+  MER_CLASS=`\nclassDef q fill:${v.accs},stroke:${v.acc},stroke-width:2px,color:${v.ink},font-weight:600;\nclassDef t fill:${v.panel},stroke:${v.muted},stroke-dasharray:5 4,color:${v.muted};\nclassDef go fill:${v.brasss},stroke:${v.brass},stroke-width:2px,color:${v.ink};\nclassDef bad fill:${v.errs},stroke:${v.err},stroke-width:2px,color:${v.ink},font-weight:600;\nclassDef ao fill:${v.aof},stroke:${v.aos},stroke-width:2px,color:${v.ink},font-weight:600;`;
+  return true;
+}
+function fitFlow(){
+  const box=document.getElementById('fc'),svg=box.querySelector('svg');if(!svg)return;
+  const vb=(svg.getAttribute('viewBox')||'').split(/\s+/).map(Number),w=vb[2]||0;
+  const narrow=box.clientWidth<560;
+  svg.style.maxWidth=narrow?'none':'100%';svg.style.width=narrow?Math.round(w*0.8)+'px':'';
+  document.getElementById('fc-hint').hidden=!(narrow&&w*0.8>box.clientWidth+4);
+}
+addEventListener('resize',fitFlow);
+function goTo(k){
+  if(k==='status'){const el=document.getElementById('statuses');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(k in CIDX){showFlow(CIDX[k]);document.getElementById('phasebar').scrollIntoView({behavior:'smooth',block:'start'})}
+}
+function wireGo(box){
+  box.querySelectorAll('g.node').forEach(g=>{
+    const m=(g.id||'').match(/GO_([a-z]+)_\d/);if(!m)return;
+    g.style.cursor='pointer';g.setAttribute('role','link');g.setAttribute('tabindex','0');
+    g.addEventListener('click',()=>goTo(m[1]));
+    g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goTo(m[1])}});
+  });
+}
+function fallbackHTML(id){
+  const t=TRACK.find(x=>x.name.toLowerCase().startsWith(CHARTS[CIDX[id]].name.toLowerCase().slice(0,5)));
+  return `<p class="small muted">The diagram couldn't load here. The steps:</p>`+(t?`<ol class="small">${t.steps.map(s=>`<li>${esc(s.replace('|',' — '))}</li>`).join('')}</ol>`:'');
+}
+async function drawFlow(i){
+  const f=CHARTS[i], box=document.getElementById('fc');
+  if(merOK){
+    try{const {svg}=await mermaid.render('mer'+(merN++),MER[f.id](V())+MER_CLASS);box.classList.add('mer');box.innerHTML=svg;wireGo(box);fitFlow();return}
+    catch(e){console.warn(e)}
+  }
+  box.classList.remove('mer');box.innerHTML=fallbackHTML(f.id);
+}
+function showFlow(i){
+  fcIdx=i; const f=CHARTS[i];
+  phasebar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',+b.dataset.i===i));
+  document.getElementById('fc-who').textContent=f.who;
+  const gos=[...new Set([...MER[f.id](V()).matchAll(/GO_([a-z]+)_\d/g)].map(m=>m[1]))];
+  document.getElementById('fc-links').innerHTML=gos.length?`<span class="mono muted">Jumps to</span>`+gos.map(k=>`<button type="button" class="gochip" data-go="${k}">${esc(GONAME[k])}</button>`).join(''):'';
+  document.getElementById('fc-notes').innerHTML=AONOTE(V(),f.id)+`<h4>Good to know</h4>`+NOTES[f.id](V());
+  drawFlow(i);
+  document.getElementById('fc-prev').disabled=i===0;
+  const nx=document.getElementById('fc-next'); nx.disabled=i>=CHARTS.length-1;
+  nx.textContent=i<CHARTS.length-1?`Next: ${CHARTS[i+1].name}`:'Next';
+  try{localStorage.setItem('ah-chart',f.id)}catch(e){}
+}
+const phasebar=document.getElementById('phasebar');
+phasebar.innerHTML=CHARTS.map((f,i)=>`<button type="button" role="tab" data-i="${i}"${(TRACK.find(t=>t.rn===f.rn)||{}).c?` style="--pc:${TRACK.find(t=>t.rn===f.rn).c}"`:''}><span class="rn">${f.rn}</span>${esc(f.name)}</button>`).join('');
+phasebar.addEventListener('click',e=>{const b=e.target.closest('button');if(b)showFlow(+b.dataset.i)});
+document.getElementById('fc-links').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)goTo(b.dataset.go)});
+document.getElementById('fc-prev').onclick=()=>showFlow(Math.max(0,fcIdx-1));
+document.getElementById('fc-next').onclick=()=>showFlow(Math.min(CHARTS.length-1,fcIdx+1));
+
+/* ---------- player count picker ---------- */
+const pcbar=document.getElementById('pcbar');
+pcbar.innerHTML=[0,1,2,3,4,5,6,7,8].map(p=>`<button type="button" data-p="${p}">${p||'Any'}</button>`).join('');
+function applyPC(){
+  pcbar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===PC));
+  const v=V();
+  document.getElementById('pc-note').innerHTML=PC?`<b>${PC} player${PC>1?'s':''}:</b> monster limit ${v.ML}, Outskirts maximum ${v.OUT}, ${v.GL} open gates wake the Ancient One, ${v.MG} per new gate, ${v.N} gate trophies to win.`:'Choose your player count to put your numbers into the charts and tables.';
+  const t=document.getElementById('pc-table'); if(t) t.innerHTML=PCROWS(v);
+  document.querySelectorAll('[data-pcv]').forEach(el=>{el.textContent=v[el.dataset.pcv]});
+}
+pcbar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;PC=+b.dataset.p;try{localStorage.setItem('ah-pc',PC)}catch(err){}applyPC();showFlow(fcIdx)});
+applyPC();
+const aobar=document.getElementById('aobar');
+aobar.innerHTML=['',...AONAMES].map(a=>`<button type="button" data-a="${a}">${a||'Any'}</button>`).join('');
+function applyAO(){
+  aobar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===AOSEL));
+  const A=AOR[AOSEL];
+  document.getElementById('ao-note').innerHTML=A?`<b>${esc(AOSEL)}:</b> doom track ${A.doom}. ${esc(A.slumber)} <b>Worshippers:</b> ${esc(A.worship)} Its rules now appear in the charts as <span class="aochip">★ ${esc(AOSEL)}</span> boxes.`:'Choose the Ancient One to put its rules into the charts, right where they apply.';
+}
+aobar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;AOSEL=b.dataset.a;try{localStorage.setItem('ah-ao',AOSEL)}catch(err){}applyAO();showFlow(fcIdx)});
+applyAO();
+
+/* ---------- printouts ---------- */
+const PRINT_CSS=`@page{size:letter landscape;margin:0.35in}
+*{box-sizing:border-box}
+body{margin:0;font:11px/1.35 "Source Sans 3",system-ui,sans-serif;color:#1a2420;background:#fff}
+h1,h2,h3{font-family:"IM Fell English SC",Georgia,serif;font-weight:400;margin:0;line-height:1.05}
+.pg{width:10.3in;height:7.8in;page-break-after:always;break-after:page;display:grid;gap:.12in;overflow:hidden}
+.pg:last-child{page-break-after:auto;break-after:auto}
+.ph{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #2c6a5c;padding-bottom:3px}
+.chartpg .ph{border-bottom:4px solid var(--pc)}
+.chartpg .ph h1{color:var(--pc)}
+.ph h1{font-size:26px}.ph span{font:500 10px "IBM Plex Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:#56635d}
+.chartpg{grid-template-rows:auto 1fr}
+.chartarea{position:relative;min-height:0;overflow:hidden}
+.callout{position:absolute;visibility:hidden;border:1.5px solid #7d5f17;background:#fffcf3;border-radius:6px;padding:7px 10px 8px;font-size:10.5px;display:grid;gap:5px;align-content:start}
+.callout ul{margin:0;padding-left:14px;display:grid;gap:3px}
+.callout .tblwrap{overflow:visible}
+.callout table th,.callout table td{padding:1px 3px}
+.callout h4,.box h4{margin:0;font:600 9.5px "IBM Plex Mono",monospace;letter-spacing:.07em;text-transform:uppercase;color:#56635d}
+.box ul{margin:0;padding-left:14px;display:grid;gap:3px}
+.who{font-size:11px;color:#56635d}
+.pill{font:500 8px "IBM Plex Mono",monospace;letter-spacing:.05em;text-transform:uppercase;padding:1px 4px;border-radius:2px;white-space:nowrap}
+.faq-p{background:#d8ebe5;color:#2c6a5c}.err-p{background:#f5dfdb;color:#9b2f27}.chk-p{background:#f1e7cc;color:#7d5f17}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid #c6cec8;padding:2px 3px;text-align:left;vertical-align:top}
+th{font:500 8.5px "IBM Plex Mono",monospace;text-transform:uppercase;color:#56635d}
+td.n,th.n{text-align:center;font-variant-numeric:tabular-nums}
+.small{font-size:9.5px}.muted{color:#56635d}
+/* tracker */
+.trk{grid-template-rows:auto auto 1fr;gap:.09in}
+.cols{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:.13in;min-height:0;align-content:start}
+.col{display:grid;align-content:start;gap:.09in}
+.phase{border:1.5px solid var(--pc);border-radius:5px;background:var(--pt);overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.phase .hd{background:var(--pc);color:#fff;padding:4px 8px 3px}
+.phase h2{font-size:19px;display:flex;gap:6px;align-items:baseline;color:#fff}
+.phase h2 b{font-weight:400;color:#fff;opacity:.85}
+.phase .bd{padding:1px 8px 5px}
+.loop{font:600 10px "Source Sans 3",sans-serif;color:#fff;opacity:.95}
+.loop.once{color:#fff}
+.st{display:grid;grid-template-columns:1fr .22in;gap:6px;align-items:center;padding:3px 0;border-top:1px dotted var(--pl);font-size:11.5px;line-height:1.25}
+.st em{display:block;font-style:normal;font-size:10px;color:var(--pc);font-weight:600;margin-top:1px}
+.st i{font-style:normal;font:600 9px "IBM Plex Mono",monospace;color:var(--pc);margin-right:3px}
+.cube{width:.22in;height:.22in;border:1.5px solid #56635d;border-radius:3px}
+.again{font-size:9px;color:var(--pc);font-weight:600;text-align:right;padding-top:1px}
+.box{border:1px solid #c6cec8;border-radius:5px;padding:5px 8px;display:grid;gap:3px;font-size:10.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.box h3{font-size:16px}
+.box.ref{border:1.5px solid #8a958f;background:#f2f4f2}
+.box.ref h3{color:#3c4742}
+.box.danger{border:1.5px solid #9b2f27;background:#fbeceb}
+.box.danger h3{color:#9b2f27}
+.box.wl{border:1.5px solid #8a958f;background:#fff}
+.box.wl .w{color:#2f6b47}.box.wl .l{color:#9b2f27}
+.box.rem{border:1.5px solid #7d5f17;background:#fbf6e8}
+.box.rem h4{color:#7d5f17}
+.box.pcb{border:1.5px solid #2c6a5c}
+.aoban{background:#7a2e6b;color:#fff;border-radius:4px;padding:4px 8px;display:grid;gap:1px;font-size:11px;font-weight:600;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.aoban b{font-size:11.5px}
+.st em.ao,li.ao{color:#7a2e6b;font-weight:600}
+.st em.ao{display:block;font-style:normal;font-size:10px;margin-top:1px}
+.ph .aoh{font:700 15px "Source Sans 3",sans-serif;letter-spacing:.02em;text-transform:none;color:#fff;background:#7a2e6b;padding:2px 9px;border-radius:3px;vertical-align:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.aonote{border:1.5px solid #7a2e6b;background:#f8eef6;border-radius:5px;padding:5px 8px;color:#1a2420}
+.aonote b{color:#7a2e6b}
+.aonote ul{margin:2px 0 0;padding-left:14px}
+.box.pcb h4{color:#2c6a5c}
+.cube{background:#fff}
+.tracks{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center}
+.tracks b{font:600 9px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.05em;color:#56635d}
+.cells{display:flex;gap:2px;flex-wrap:wrap}
+.cells span{width:.24in;height:.24in;border:1px solid #9aa59f;border-radius:2px;display:grid;place-items:center;font:500 8.5px "IBM Plex Mono",monospace;color:#56635d}
+.cells span.hot{border-color:#9b2f27;color:#9b2f27;font-weight:700}
+.band{display:grid;grid-template-columns:1fr 1fr;gap:.13in}
+.rem ul{display:block;columns:2;column-gap:16px;font-size:10.5px}
+.rem li{break-inside:avoid;margin-bottom:3px}
+.pcb td,.pcb th{padding:1px 3px;font-size:10px}
+.cuberow td{padding:1px 3px 3px;border-bottom:1.5px solid #9aa59f}
+.cuberow td.n{display:table-cell}
+.cuberow .pcn{display:block;font-size:11px;margin-bottom:2px}
+.cuberow .cube{display:block;margin:0 auto}`;
+
+function trackerHTML(a=AOSEL){
+  const A=AOR[a]||{}, SEALN=A.sealN||5;
+  const TAGS={'I.3':['upkeep','setup'],'II.2':['lits'],'II.3':['move'],'III.3':['close','seal'],'IV.2':['lits'],'V.5':['mmove'],'V.6':['mcard'],'V.7':['mend']};
+  const tag=id=>a?(TAGS[id]||[]).filter(k=>A[k]).map(k=>`<em class="ao">★ ${esc(A[k])}</em>`).join(''):'';
+  const ph=t=>`<div class="phase" style="--pc:${t.c};--pt:${t.t};--pl:${t.l}"><div class="hd"><h2><b>${t.rn}</b>${esc(t.name)}</h2><div class="loop${t.loop.startsWith('once')?' once':''}">${t.loop.startsWith('once')?'Once for the group':'↻ Each investigator, lead investigator first'}</div></div><div class="bd">${t.steps.map((s,i)=>`<div class="st"><span><i>${t.rn}.${i+1}</i>${esc(s.split('|')[0].replace('5 clues',SEALN+' clues'))}${s.includes('|')?`<em>${esc(s.split('|')[1])}</em>`:''}${tag(t.rn+'.'+(i+1))}</span><span class="cube"></span></div>`).join('')}${t.loop.startsWith('once')?'':'<div class="again">↻ Next investigator; when all are done, next phase</div>'}</div></div>`;
+  const cells=(a,b,hot)=>Array.from({length:b-a+1},(_,k)=>a+k).map(n=>`<span class="${hot&&hot(n)?'hot':''}">${n}</span>`).join('');
+  return `<div class="pg trk">
+  <div class="ph"><h1>Arkham Horror · Turn Tracker${a?` <span class="aoh">★ ${esc(a)}</span>`:""}</h1><span>Second edition · base game · lead investigator = rulebook's first player</span></div>
+  <div class="band">
+    <div class="box pcb"><h4>By player count · mark yours with a cube</h4><table><tr class="cuberow"><td><b>Player count</b></td>${[1,2,3,4,5,6,7,8].map(p=>`<td class="n"><b class="pcn">${p}</b><span class="cube"></span></td>`).join('')}</tr>${PCLINES.map(([l,f])=>`<tr><td>${l}</td>${[1,2,3,4,5,6,7,8].map(p=>`<td class="n">${f(p)}</td>`).join('')}</tr>`).join('')}</table></div>
+    <div class="box rem"><h4>Reminders the board doesn't show</h4><ul>
+      ${a?`<li class="ao"><b>★ ${esc(a)}:</b> ${esc(A.slumber)} Worshippers: ${esc(A.worship)}</li>`:`<li><b>The Ancient One's</b> slumber power and worshippers apply all game. Check its sheet.</li>`}
+      <li><b>Monster limit</b> counts Arkham and the Sky only. Extras go to the Outskirts; when the Outskirts overflow, all of them go back to the cup and terror rises by 1.</li>
+      <li><b>Every terror rise</b> removes a random Ally from the game.</li>
+      <li><b>Trading</b> happens only in the Movement Phase.</li>
+      <li><b>Terror 10:</b> no monster limit, and all Outskirts monsters go back to the cup. Past 10, each rise adds a doom token instead.</li>
+      <li><b>Monster surge:</b> draw players or open gates, whichever is more. Plan the spots first, then draw blind; the surging gate gets at least as many as any other.</li>
+      <li><b>Sealing</b> happens right after closing, or not at all.</li></ul></div>
+  </div>
+  <div class="cols">
+    <div class="col">${ph(TRACK[0])}${ph(TRACK[1])}</div>
+    <div class="col">${ph(TRACK[2])}${ph(TRACK[3])}</div>
+    <div class="col">${ph(TRACK[4])}
+      <div class="box wl"><h3>Win or lose</h3><ul>
+        <li><b class="w">Win:</b> 6 elder signs; or close the last open gate with gate trophies ≥ players; or win the final battle.</li>
+        <li><b class="l">It wakes:</b> doom track full; too many open gates; no gate marker or monster left to draw; or terror 10 with twice the monster limit in Arkham.</li>
+        ${a?(a==="Azathoth"?`<li class="ao"><b>★ If Azathoth wakes, you lose.</b></li>`:`<li class="ao"><b>★ ${esc(a)} wakes:</b> final battle, Fight ${esc(A.rating)}${A.def&&A.def!=="None"?`; ${esc(A.def)}`:""}.</li>`):`<li><b class="l">Azathoth wakes: you lose.</b> Others: final battle.</li>`}</ul></div>
+
+    </div>
+    <div class="col">
+      <div class="box ref"><h3>Skill checks</h3><ul>
+        <li>Dice = skill ± modifier; each 5 or 6 succeeds (Blessed 4+, Cursed 6). After rolling, spend clues for +1 die each.</li>
+        <li>Spell: pay its Sanity even if it fails, then Lore + casting modifier; most exhaust. Close a gate: Fight or Lore + gate modifier.</li></ul></div>
+      <div class="box ref"><h3>Monster encounter</h3>${a&&["horror","combat","defeat"].some(k=>A[k])?`<div class="aoban"><b>★ ${esc(a)}</b>${["horror","combat","defeat"].filter(k=>A[k]).map(k=>`<span>${esc(A[k])}</span>`).join("")}</div>`:""}<ul>
+        <li><b>Evade:</b> Sneak + awareness. Fail: take its damage, then combat.</li>
+        <li><b>Horror check</b> once: Will + horror rating (a dash: none).</li>
+        <li><b>Fight:</b> Fight + combat rating + 2 hands of weapons and spells; successes ≥ toughness. Or flee: evade check.</li>
+        <li>Fail: lose the Stamina shown, choose again. Any combat ends your move.</li></ul></div>
+
+      <div class="box danger"><h3>Bad stuff</h3><ul>
+        <li><b>0 Sanity or Stamina:</b> lose half your items and clues (round down) and any Retainer; go to the Asylum or Hospital with 1. No more encounters this turn.</li>
+        <li><b>In an Other World:</b> Lost in Time and Space instead.</li>
+        <li><b>Both at 0 at once:</b> devoured; keep trophies, draw a new investigator.</li></ul></div>
+      
+    </div>
+  </div>
+</div>`;
+}
+async function chartPagesHTML(){
+  if(!merOK) return '<p>Charts need an internet connection to draw.</p>';
+  initMer(true);
+  const v=V(PMODE?0:PC,PMODE?'':AOSEL); let out='';
+  for(const c of CHARTS){
+    let svg='';
+    try{svg=(await mermaid.render('pm'+(merN++),MER[c.id](v)+MER_CLASS)).svg.replace(/(<svg[^>]*?)\sstyle="[^"]*"/,'$1').replace('<svg ','<svg preserveAspectRatio="xMidYMin meet" ')}catch(e){svg='<p>Chart failed to draw.</p>'}
+    const vb=(svg.match(/viewBox="([^"]+)"/)||[,'0 0 1 1'])[1].split(/[\s,]+/).map(Number);
+    const pcol=(TRACK.find(t=>t.rn===c.rn)||{}).c||'#2c6a5c';
+    out+=`<div class="pg chartpg${vb[2]/vb[3]>0.7?' land':''}" style="--pc:${pcol}"><div class="ph"><h1>${c.rn==='⚔'||c.rn==='!'||c.rn==='☠'?'':esc(c.rn)+' · '}${esc(c.id==='arkham'?'Arkham Encounters':c.id==='other'?'Other World Encounters':c.id==='monsters'?'Monster Encounters':c.id==='limits'?'Limits & Awakening':c.name)}</h1><span>Arkham Horror · second edition</span></div>
+    <div class="chartarea">${svg}<div class="callout"><p class="who">${esc(c.who)}</p>${AONOTE(v,c.id)}<h4>Good to know</h4>${NOTES[c.id](v)}</div></div></div>`;
+  }
+  initMer(false);
+  return out;
+}
+const PLACE_JS=`(function(){
+function place(){
+ document.querySelectorAll('.chartpg').forEach(function(pg){
+  var area=pg.querySelector('.chartarea'),svg=area&&area.querySelector('svg'),co=area&&area.querySelector('.callout');
+  if(!svg||!co)return;
+  var W=area.clientWidth,H=area.clientHeight;
+  var vb=svg.getAttribute('viewBox').split(/[\\s,]+/).map(Number),vw=vb[2],vh=vb[3];
+  var s0=Math.min(W/vw,H/vh),C=6,pad=9;
+  for(var k=0;k<8;k++){
+   var s=s0*Math.pow(0.93,k),cw=vw*s,ch=vh*s,L=(W-cw)>(H-ch)?0:(W-cw)/2;
+   svg.style.cssText='position:absolute;left:'+L+'px;top:0;width:'+cw+'px;height:'+ch+'px;max-width:none';
+   var nx=Math.ceil(W/C),ny=Math.ceil(H/C),occ=new Uint8Array(nx*ny),ar=area.getBoundingClientRect();
+   var mark=function(x0,y0,x1,y1){for(var y=Math.max(0,Math.floor((y0-pad)/C));y<=Math.min(ny-1,Math.floor((y1+pad)/C));y++)for(var x=Math.max(0,Math.floor((x0-pad)/C));x<=Math.min(nx-1,Math.floor((x1+pad)/C));x++)occ[y*nx+x]=1};
+   svg.querySelectorAll('g.node,g.edgeLabel').forEach(function(g){var r=g.getBoundingClientRect();if(r.width&&r.height)mark(r.left-ar.left,r.top-ar.top,r.right-ar.left,r.bottom-ar.top)});
+   svg.querySelectorAll('path').forEach(function(p){if(p.closest('marker'))return;var len=0;try{len=p.getTotalLength()}catch(e){return}var m=p.getScreenCTM();if(!m)return;for(var d=0;d<=len;d+=3){var q=p.getPointAtLength(d),x=q.x*m.a+q.y*m.c+m.e-ar.left,y=q.x*m.b+q.y*m.d+m.f-ar.top;mark(x,y,x,y)}});
+   var ps=new Int32Array((nx+1)*(ny+1));
+   for(var y=0;y<ny;y++)for(var x=0;x<nx;x++)ps[(y+1)*(nx+1)+x+1]=occ[y*nx+x]+ps[y*(nx+1)+x+1]+ps[(y+1)*(nx+1)+x]-ps[y*(nx+1)+x];
+   var sum=function(x,y,w,h){return ps[(y+h)*(nx+1)+x+w]-ps[y*(nx+1)+x+w]-ps[(y+h)*(nx+1)+x]+ps[y*(nx+1)+x]};
+   var fr=[1,.7,.58,.5,.43,.37,.32];
+   for(var i=0;i<fr.length;i++){
+    var wpx=Math.floor(W*fr[i]);co.style.width=wpx+'px';co.style.left='0';co.style.top='0';
+    var hpx=co.offsetHeight,w=Math.ceil(wpx/C),h=Math.ceil(hpx/C);
+    if(w>nx||h>ny)continue;
+    var best=null;
+    for(var yy=ny-h;yy>=0&&!best;yy--)for(var xx=nx-w;xx>=0;xx--){if(!sum(xx,yy,w,h)){best=[xx,yy];break}}
+    if(best){co.style.left=Math.min(best[0]*C,W-wpx)+'px';co.style.top=Math.min(best[1]*C,H-hpx)+'px';co.style.visibility='visible';pg.setAttribute('data-fit',k?'shrunk':'full');return}
+   }
+  }
+  co.style.width=W+'px';var hb=co.offsetHeight,s2=Math.min(W/vw,(H-hb-12)/vh);
+  svg.style.cssText='position:absolute;left:'+(W-vw*s2)/2+'px;top:0;width:'+vw*s2+'px;height:'+vh*s2+'px;max-width:none';
+  co.style.left='0';co.style.top=(H-hb)+'px';co.style.visibility='visible';pg.setAttribute('data-fit','below');
+ });
+ document.body.setAttribute('data-placed','1');
+}
+(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(place,60)});
+})();
+`;
+function docHTML(title,body,portrait){
+  const extra=portrait?'@page{size:letter portrait;margin:0.35in}@page land{size:letter landscape;margin:0.35in}.pg{width:7.8in;height:10.3in}.pg.land{page:land;width:10.3in;height:7.8in}':'';
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="../fonts/fonts.css"><style>${PRINT_CSS}${extra}</style></head><body>${body}${portrait?'<scr'+'ipt>'+PLACE_JS+'</scr'+'ipt>':''}</body></html>`;
+}
+async function buildPrint(kind){
+  if(kind==='tracker-all')return docHTML('Arkham Horror Turn Trackers',AONAMES.map(a=>trackerHTML(a)).join(''));
+  return kind==='tracker'?docHTML('Arkham Horror Turn Tracker',trackerHTML(PMODE?'':AOSEL)):docHTML('Arkham Horror Charts',await chartPagesHTML(),true);
+}
+/* print mode: #print-tracker or #print-charts shows only the printout */
+async function printMode(kind){
+  const html=await buildPrint(kind);
+  document.open();document.write(html);document.close();
+}
+/* downloads */
+(async()=>{
+  try{
+    for(let k=0;k<20&&!(window.claude&&window.claude.use);k++) await new Promise(r=>setTimeout(r,250));
+    if(!window.claude||!claude.use)return;
+    const dl=await claude.use('downloads'); if(!dl)return;
+    const row=document.getElementById('dl-row'); row.hidden=false;
+    const go=async(kind,name,btn)=>{
+      const old=btn.textContent; btn.disabled=true; btn.textContent='Preparing…';
+      try{await dl.save({filename:name,data:await buildPrint(kind)})}catch(e){console.warn(e)}
+      btn.disabled=false; btn.textContent=old;
+    };
+    document.getElementById('dl-tracker').onclick=e=>go('tracker',`arkham-horror-tracker${AOSEL?'-'+AOSEL.toLowerCase():''}.html`,e.currentTarget);
+    document.getElementById('dl-charts').onclick=e=>go('charts',`arkham-horror-charts${AOSEL?'-'+AOSEL.toLowerCase():''}.html`,e.currentTarget);
+  }catch(e){console.warn(e)}
+})();
+
+merOK=initMer(false);
+const PMODE=location.hash==='#print-tracker'?'tracker':location.hash==='#print-trackers'?'tracker-all':location.hash==='#print-charts'?'charts':'';
+if(PMODE){
+  try{document.fonts.ready.then(()=>printMode(PMODE))}catch(e){printMode(PMODE)}
+}else{
+  try{document.fonts.ready.then(()=>{if(merOK){initMer(false);drawFlow(fcIdx)}})}catch(e){}
+  const rethemer=()=>{if(merOK){initMer(false);drawFlow(fcIdx)}};
+  try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',rethemer)}catch(e){}
+  new MutationObserver(rethemer).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  let c0='upkeep';try{c0=localStorage.getItem('ah-chart')||'upkeep'}catch(e){}
+  showFlow(c0 in CIDX?CIDX[c0]:0);
+}
+
+/* ---------- investigators ---------- */
+const INV=[
+ ["Amanda Sharpe","the Student",5,5,3,"Bank of Arkham","Studious","Whenever she draws one or more Skills, she draws one extra, then discards one.","$1, 1 clue","1 Common item, 1 Unique item, 2 Skills, 1 Spell","1234","4321","1234","4321","1234","4321",""],
+ ["“Ashcan” Pete","the Drifter",4,6,1,"River Docks","Scrounge","When drawing a Common item, Unique item, or Spell, he may draw from the top or the bottom of the deck, and may look at the bottom card of those decks any time.","$1, 3 clues, Duke (Ally)","1 Common item, 1 Unique item, 1 Skill","0123","6543","2345","5432","0123","3210","Duke raises his maximum Sanity by 1, so Pete starts at 5 Sanity."],
+ ["Bob Jenkins","the Salesman",4,6,1,"General Store","Shrewd Dealer","Whenever he draws one or more Common items, he draws one extra, then discards one.","$9","2 Common items, 2 Unique items, 1 Skill","2345","3210","1234","6543","0123","4321",""],
+ ["Carolyn Fern","the Psychologist",6,4,2,"Arkham Asylum","Psychology","Upkeep: restore 1 Sanity to herself or another investigator in her location, up to that investigator's maximum.","$7, 1 clue","2 Common items, 2 Unique items, 1 Skill","0123","3210","1234","4321","2345","5432",""],
+ ["Darrell Simmons","the Photographer",4,6,2,"Newspaper","Hometown Advantage","When drawing a location encounter in Arkham, he draws two and picks one. Doesn't work for Other World encounters.","$4, 1 clue, Retainer","1 Common item, 2 Unique items, 1 Skill","2345","3210","2345","4321","0123","4321",""],
+ ["Dexter Drake","the Magician",5,5,2,"Ye Olde Magick Shoppe","Magical Gift","Whenever he draws one or more Spells, he draws one extra, then discards one.","$5, Shrivelling (Spell)","1 Common item, 1 Unique item, 2 Spells, 1 Skill","2345","4321","1234","3210","2345","3210",""],
+ ["Gloria Goldberg","the Author",6,4,2,"Velma's Diner","Psychic Sensitivity","When drawing an Other World encounter, she draws two matching cards and picks one. Doesn't work for Arkham encounters.","$7, 2 clues","2 Common items, 2 Spells, 1 Skill","1234","3210","0123","5432","1234","5432",""],
+ ["Harvey Walters","the Professor",7,3,2,"Administration Building","Strong Mind","He reduces every Sanity loss by 1, to a minimum of 0.","$5, 1 clue","2 Unique items, 2 Spells, 1 Skill","0123","5432","0123","3210","3456","4321","Strong Mind reduces losses only, not costs he chooses to pay, like a spell's Sanity cost."],
+ ["Jenny Barnes","the Dilettante",6,4,1,"Train Station","Trust Fund","Upkeep: gain $1.","$10","2 Common items, 1 Unique item, 1 Spell, 1 Skill","0123","4321","1234","5432","1234","5432",""],
+ ["Joe Diamond","the Private Eye",4,6,3,"Police Station","Hunches","He rolls one extra die each time he spends a clue to add to a roll.","$8, 3 clues, .45 Automatic","2 Common items, 1 Skill","3456","4321","2345","3210","0123","3210",""],
+ ["Kate Winthrop","the Scientist",6,4,1,"Science Building","Science!","Gates and monsters can't appear in her location. They don't vanish when she arrives, and monsters can still move in.","$7, 2 clues","1 Common item, 1 Unique item, 2 Spells, 1 Skill","1234","5432","1234","3210","2345","4321","Setup: don't put the starting clue on the Science Building."],
+ ["Mandy Thompson","the Researcher",5,5,2,"Library","Research","Once per turn, after any investigator makes a skill check, that investigator rerolls every die that wasn't a success.","$6, 4 clues","2 Common items, 1 Unique item, 1 Skill","1234","5432","0123","5432","1234","3210",""],
+ ["Michael McGlen","the Gangster",3,7,1,"Ma's Boarding House","Strong Body","He reduces every Stamina loss by 1, to a minimum of 0.","$8, Dynamite, Tommy Gun","1 Unique item, 1 Skill","2345","4321","3456","4321","0123","3210","Strong Body reduces losses only, not costs he chooses to pay."],
+ ["Monterey Jack","the Archaeologist",3,7,2,"Curiositie Shoppe","Archaeology","Whenever he draws one or more Unique items, he draws one extra, then discards one.","$7, 1 clue, Bullwhip, .38 Revolver","2 Unique items, 1 Skill","1234","3210","2345","3210","1234","5432",""],
+ ["Sister Mary","the Nun",7,3,1,"South Church","Guardian Angel","Never Lost in Time and Space. Instead she returns to Arkham Asylum at 0 Sanity, St. Mary's Hospital at 0 Stamina, or otherwise South Church.","$0, Blessing, Cross, Holy Water","2 Spells, 1 Skill","1234","4321","0123","4321","1234","6543",""],
+ ["Vincent Lee","the Doctor",5,5,2,"St. Mary's Hospital","Physician","Upkeep: restore 1 Stamina to himself or another investigator in his location, up to that investigator's maximum.","$9, 1 clue","2 Common items, 2 Spells, 1 Skill","0123","5432","0123","4321","2345","4321",""]
+];
+const SK=['Speed','Sneak','Fight','Will','Lore','Luck'];
+const best=(r,k)=>Math.max(...r[10+SK.indexOf(k)].split('').map(Number));
+function sliderTable(r){
+  let h='<table class="sliders"><tr><th>Skill</th><th colspan="4">Stops</th></tr>';
+  SK.forEach((k,i)=>{const v=r[10+i].split('').map(Number),mx=Math.max(...v);
+    h+=`<tr class="${i%2?'pair-end':''}"><td>${k}</td>${v.map(x=>`<td class="${x===mx?'top':''}">${x}</td>`).join('')}</tr>`});
+  return h+'</table>';
+}
+function renderInv(){
+  const by=document.getElementById('inv-sort').value; const rows=INV.slice();
+  const key={sanity:2,stamina:3,focus:4}[by];
+  if(key)rows.sort((a,b)=>b[key]-a[key]||a[0].localeCompare(b[0]));
+  else if(SK.includes(by))rows.sort((a,b)=>best(b,by)-best(a,by)||a[0].localeCompare(b[0]));
+  else rows.sort((a,b)=>a[0].replace(/\W/g,'').localeCompare(b[0].replace(/\W/g,'')));
+  document.getElementById('inv-cards').innerHTML=rows.map(r=>{
+    const note=r[16]?(r[16].startsWith('ERR:')?`<div class="err"><span class="tag">Errata · sheet</span>${esc(r[16].slice(4))}</div>`:`<div class="faq"><span class="tag">Note</span>${esc(r[16])}</div>`):'';
+    return `<div class="card inv"><div class="who"><h3>${esc(r[0])}</h3><span>${esc(r[1])}</span></div>
+      <div class="stats"><div class="stat"><b>${r[2]}</b><span>Sanity</span></div><div class="stat"><b>${r[3]}</b><span>Stamina</span></div><div class="stat"><b>${r[4]}</b><span>Focus</span></div></div>
+      <p class="ability small"><b>${esc(r[6])}.</b> ${esc(r[7])}</p>
+      <dl class="facts"><dt>Home</dt><dd>${esc(r[5])}</dd><dt>Fixed</dt><dd>${esc(r[8])}</dd><dt>Random</dt><dd>${esc(r[9])}</dd></dl>
+      <div class="tbl">${sliderTable(r)}</div>${note}</div>`}).join('');
+}
+document.getElementById('inv-sort').addEventListener('change',()=>{renderInv();try{localStorage.setItem('ah-sort',document.getElementById('inv-sort').value)}catch(e){}});
+try{const v=localStorage.getItem('ah-sort');if(v)document.getElementById('inv-sort').value=v}catch(e){}
+renderInv();
+
+/* ---------- ancient ones ---------- */
+const AO=[
+ ["Azathoth",14,"−∞","None","Maniacs: toughness +1.","Absolute Destruction: if Azathoth awakens, the game ends and you lose.","","None. If he wakes, the world ends.",""],
+ ["Cthulhu",13,"−6","Special (see attack)","Cultists: horror rating −2, horror damage 2 Sanity.","Dreams of Madness: every investigator's maximum Sanity and maximum Stamina are 1 lower.","","Each investigator lowers their maximum Sanity or maximum Stamina by 1 (their choice). Then put 1 doom token back on his track, if it isn't full.",""],
+ ["Hastur",13,"−X","Physical Resistance","Cultists are flying, with combat rating −2.","The King in Yellow: sealing a gate costs 8 clues instead of 5.","X equals the terror level.","Each investigator passes a Luck (+1) check or loses 2 Sanity.",""],
+ ["Ithaqua",11,"−3","None","Cultists: toughness +2.","Icy Winds: any investigator in a street at the end of the Mythos Phase loses 1 Stamina. Weather cards are discarded without their special effects.","Each investigator rolls a die for each item they have, discarding the item on a failure.","Each investigator passes a Fight (+1) check or loses 2 Stamina.","Other Environments stay in play. A Weather card still does its gate, clue, and monster movement; only its weather effect is ignored. Roll separately for each item at the start of battle."],
+ ["Nyarlathotep",11,"−4","Magical Resistance","Cultists are Endless.","A Thousand Masks: add all 5 Mask monsters to the cup at setup. More than one can be in play.","Any investigator with no clues is devoured.","Each investigator passes a Lore (+1) check or loses 1 clue. Anyone left with no clues is devoured.",""],
+ ["Shub-Niggurath",12,"−5","Physical Immunity","Dark Young are Endless.","Black Goat of the Woods: every monster's toughness is 1 higher.","Any investigator with no monster trophies is devoured.","Each investigator passes a Sneak (+1) check or loses 1 monster trophy. Anyone left with none is devoured.",""],
+ ["Yig",10,"−3","None","Cultists: combat rating +0, combat damage 4 Stamina.","Yig's Anger: add a doom token whenever a Cultist is defeated or an investigator is Lost in Time and Space.","Every investigator is Cursed. Anyone already Cursed is devoured.","Each investigator passes a Speed (+1) check or loses 1 Sanity and 1 Stamina.",""],
+ ["Yog-Sothoth",12,"−5","Magical Immunity","Cultists have Magical Immunity and combat rating −1.","The Key and the Gate: closing a gate takes one extra success. Any investigator Lost in Time and Space is devoured.","Any investigator with no gate trophies is devoured.","Each investigator passes a Will (+1) check or loses 1 gate trophy. Anyone left with none is devoured.","The extra difficulty applies to closing only. Sealing still costs 5 clues."]
+];
+document.getElementById('ao-cards').innerHTML=AO.map(a=>`<div class="card ao">
+  <div class="who"><h3>${esc(a[0])}</h3></div>
+  <div class="stats"><div class="stat"><b>${a[1]}</b><span>Doom track</span></div><div class="stat"><b>${esc(a[2])}</b><span>Combat</span></div></div>
+  <div class="doom" aria-hidden="true">${'<i></i>'.repeat(a[1])}</div>
+  <dl class="facts"><dt>Defenses</dt><dd>${esc(a[3])}</dd><dt>Worshippers</dt><dd>${esc(a[4])}</dd><dt>While it slumbers</dt><dd>${esc(a[5])}</dd>${a[6]?`<dt>Start of battle</dt><dd>${esc(a[6])}</dd>`:''}<dt>Attack</dt><dd>${esc(a[7])}</dd></dl>
+  ${a[8]?`<div class="faq"><span class="tag">FAQ</span>${esc(a[8])}</div>`:''}</div>`).join('');
+
+/* tabs */
+const TABS=['quick','rules','investigators','ancient','board','faq'];
+const btns=[...document.querySelectorAll('.tabbar button')];
+const panels=[...document.querySelectorAll('.panelset')];
+function show(t,keepScroll){
+  if(!TABS.includes(t)) t='quick';
+  btns.forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+  panels.forEach(p=>p.hidden=p.dataset.panel!==t);
+  try{localStorage.setItem('ah-tab',t)}catch(e){}
+  if(!keepScroll) window.scrollTo({top:0});
+}
+btns.forEach(b=>b.addEventListener('click',()=>{q.value='';runSearch();if(location.hash!=='#'+b.dataset.tab)location.hash=b.dataset.tab;else show(b.dataset.tab)}));
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+let start=location.hash.slice(1);
+if(!TABS.includes(start)){try{start=localStorage.getItem('ah-tab')||'quick'}catch(e){start='quick'}}
+show(start,true);
+
+/* search across all tabs */
+const q=document.getElementById('q'), note=document.getElementById('search-note');
+const units=()=>[...document.querySelectorAll('.panelset details, .panelset .card, .panelset .err, .panelset .faq')].filter(el=>el.tagName==='DETAILS'||!el.parentElement.closest('details,.card'));
+function runSearch(){
+  const term=q.value.trim().toLowerCase();
+  const all=units();
+  all.forEach(el=>el.removeAttribute('data-hide'));
+  document.querySelectorAll('.panelset section').forEach(s=>s.removeAttribute('data-hide'));
+  if(!term){note.hidden=true;const cur=(btns.find(b=>b.getAttribute('aria-selected')==='true')||btns[0]).dataset.tab;panels.forEach(p=>p.hidden=p.dataset.panel!==cur);return}
+  panels.forEach(p=>p.hidden=false);
+  let n=0;
+  all.forEach(el=>{const hit=el.textContent.toLowerCase().includes(term);if(hit){n++;if(el.tagName==='DETAILS')el.open=true}else el.setAttribute('data-hide','')});
+  document.querySelectorAll('.panelset section').forEach(s=>{if(!all.some(el=>s.contains(el)&&!el.hasAttribute('data-hide')))s.setAttribute('data-hide','')});
+  note.hidden=false;note.textContent=n?`${n} match${n===1?'':'es'} across all tabs. Clear the search to go back.`:'No matches. Try a shorter word.';
+}
+q.addEventListener('input',runSearch);
+</script>
+<script>
+if('serviceWorker' in navigator){navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});let r=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!r){r=true;location.reload()}})}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+</script>
