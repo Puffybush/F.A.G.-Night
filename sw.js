@@ -1,5 +1,5 @@
 /* Offline cache for F.A.G. Night. build.py fills in VERSION and FILES. */
-const VERSION='988fc2aa3f';
+const VERSION='e99a4157bc';
 const FILES=[
  "./",
  "./arkham-casebook/",
@@ -16,6 +16,10 @@ const FILES=[
  "./fonts/barlow-latin-700-normal.woff2",
  "./fonts/big-shoulders-display-latin-600-normal.woff2",
  "./fonts/big-shoulders-display-latin-800-normal.woff2",
+ "./fonts/titan-one-latin-400-normal.woff2",
+ "./fonts/rye-latin-400-normal.woff2",
+ "./fonts/black-ops-one-latin-400-normal.woff2",
+ "./fonts/chango-latin-400-normal.woff2",
  "./fonts/cinzel-latin-500-normal.woff2",
  "./fonts/cinzel-latin-700-normal.woff2",
  "./fonts/courier-prime-latin-400-italic.woff2",
