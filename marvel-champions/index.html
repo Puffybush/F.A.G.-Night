@@ -450,7 +450,7 @@ textarea{width:100%;border:2.5px solid var(--line);background:var(--paper);paddi
 </head>
 <body>
 <style>.fag-bar{display:block;margin:0;padding:6px 14px;background:#231a2e;font:600 15px/1.2 system-ui,-apple-system,sans-serif;position:relative;z-index:50}.fag-bar a{display:inline-flex;align-items:center;min-height:36px;color:#f0b84c;text-decoration:none}</style>
-<nav class="fag-bar" aria-label="App"><a href="../">‹ All guides</a></nav>
+<nav class="fag-bar" aria-label="App"><a href="../">‹ All guides</a></nav><script src="../fag.js" data-root=".."></script>
 <style>/* box-art colors */
 :root{--paper:#fbf6ee;--ink:#2a1626;--ink2:#54394a;--muted:#7a6070;--line:#2a1626;--shadow:#2a1626;--soft:#f6e8d6;--blue:#d0202a;--onBlue2:#ffe0c4;--sky:#f8d6bd}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1e1219;--panel:#2a1a24;--ink:#f6eee8;--ink2:#e3d2cc;--muted:#b9a29e;--line:#a8858a;--shadow:#0e070b;--soft:#3a2430;--blue:#b51d27;--sky:#5a2a33}}
@@ -1486,6 +1486,7 @@ document.addEventListener("input", e => {
 
 /* ================= GAME NIGHT ================= */
 const GN = Object.assign({players:2, std:"standard", exp:"", style:"rec", pack:"", skipRecent:false}, store.get("mc-gn", {}), {vid:""});
+{const n=window.FAG&&FAG.newTonight("mc");if(n)GN.players=Math.max(1,Math.min(4,n));}
 const saveGN = () => store.set("mc-gn", GN);
 let SESSION = store.get("mc-session", null);
 if(SESSION && !VBY[SESSION.vid]) SESSION = null;

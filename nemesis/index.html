@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="icon" href="../icons/favicon.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <style>.fag-bar{display:block;margin:0;padding:6px 14px;background:#231a2e;font:600 15px/1.2 system-ui,-apple-system,sans-serif;position:relative;z-index:50}.fag-bar a{display:inline-flex;align-items:center;min-height:36px;color:#f0b84c;text-decoration:none}</style>
-<nav class="fag-bar" aria-label="App"><a href="../">‹ All guides</a></nav>
+<nav class="fag-bar" aria-label="App"><a href="../">‹ All guides</a></nav><script src="../fag.js" data-root=".."></script>
 <title>Nemesis Operations Manual</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="../fonts/fonts.css">
@@ -796,6 +796,7 @@ const S={game:'nemesis', side:'basic', players:4, mode:'semi', alien:'intruders'
 try{const saved=JSON.parse(localStorage.getItem('nsm-state')||'null'); if(saved) Object.assign(S,saved);}catch(e){}
 S.extras=Object.assign({crawl:false,feats:false,ach:false,blood:false},S.extras||{});
 if(typeof S.draft!=='boolean')S.draft=false;
+{const n=window.FAG&&FAG.newTonight('nemesis');if(n){S.players=Math.min(n,5);if(S.players===1)S.mode='solo';else if(S.mode==='solo')S.mode='semi'}}
 function save(){try{localStorage.setItem('nsm-state',JSON.stringify(S))}catch(e){}}
 
 const SRC={
