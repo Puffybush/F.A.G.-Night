@@ -87,14 +87,16 @@ header.top h1{font-size:clamp(30px,6vw,52px);line-height:1}
 @media (hover:hover){.box:hover .lid{transform:translateX(8px)}.front:hover{transform:translateY(-8px)}}
 .box .lid,.front{transition:transform .14s ease-out}
 /* Switch game cards: gray for Switch, red for Switch 2 */
-.card{position:relative;flex:none;width:var(--w);height:var(--h);padding:var(--p);border:0;border-radius:var(--p);background:#5F6168;display:flex;flex-direction:column;gap:calc(var(--p)*.75);clip-path:polygon(0 0,80% 0,100% 12%,100% 100%,0 100%);box-shadow:inset 0 -4px 0 rgba(0,0,0,.22);color:#fff;text-align:left;scroll-snap-align:start;transition:transform .14s ease-out}
-.card.s2{background:#C8202B}
-.card .cl{flex:1;min-height:0;position:relative;overflow:hidden;border-radius:calc(var(--p)*.6);clip-path:polygon(0 0,78% 0,100% 11%,100% 100%,0 100%);background:var(--bg);color:var(--fg)}
-.card .cl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.card .cl .nm{position:absolute;left:calc(var(--p) + 2px);right:calc(var(--p) + 2px);bottom:calc(var(--p) + 2px);display:flex;flex-direction:column;font-family:var(--ff);font-weight:var(--fw);line-height:1.02}
-.card .ft{display:flex;justify-content:space-between;align-items:center;gap:6px;font:700 var(--fs)/1 Poppins,sans-serif;padding:0 2px 2px;white-space:nowrap}
-.card .ft i{font:700 calc(var(--fs) - 2px)/1 "Source Sans 3",sans-serif;font-style:normal}
-@media (hover:hover){.card:hover{transform:translateY(-8px)}}
+.case{position:relative;flex:none;width:var(--w);height:var(--h);padding:max(3px,calc(var(--h)*.018));border:0;border-radius:max(4px,calc(var(--h)*.03));background:linear-gradient(135deg,#eef1f4,#c9ced5 60%,#e3e7eb);box-shadow:5px -4px 0 rgba(0,0,0,.25),inset 0 0 0 1px rgba(0,0,0,.14);color:#fff;text-align:left;cursor:pointer;scroll-snap-align:start;transition:transform .14s ease-out}
+.case.s2{background:#D2232A}
+.case .face{display:flex;flex-direction:column;width:100%;height:100%;overflow:hidden;border-radius:max(2px,calc(var(--h)*.02))}
+.case .band{flex:none;height:11%;background:#D2232A;display:flex;align-items:center;justify-content:center;font:800 max(7px,calc(var(--h)*.045))/1 Poppins,sans-serif;letter-spacing:.12em;white-space:nowrap}
+.case .art{flex:1;min-height:0;position:relative;overflow:hidden;background:var(--bg);color:var(--fg)}
+.case .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.case .art .nm{position:absolute;left:8px;right:8px;bottom:34px;display:flex;flex-direction:column;font-family:var(--ff);font-weight:var(--fw);line-height:1.02}
+.case .tag{position:absolute;top:0;left:0;height:8.5%;padding:0 .55em;background:#D2232A;display:flex;align-items:center;font:800 max(6px,calc(var(--h)*.036))/1 Poppins,sans-serif;letter-spacing:.1em}
+.case .pl{position:absolute;left:max(7px,calc(var(--h)*.045));bottom:max(7px,calc(var(--h)*.045));background:rgba(12,14,20,.85);border-radius:99px;padding:3px 8px;font:700 max(11px,calc(var(--h)*.06))/1 Poppins,sans-serif;white-space:nowrap}
+@media (hover:hover){.case:hover{transform:translateY(-8px)}}
 .rack{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 14px;margin-top:22px;padding:14px 14px 12px;background:#3B2F2A;border-radius:6px 6px 0 0;box-shadow:inset 0 -10px 0 #241B17}
 .low .rack{background:#2C2420}
 /* board game boxes shaped like their real covers */
@@ -298,12 +300,14 @@ const pic = (src,alt,lazy) => {const i=el('img');i.src=src;i.alt=alt||'';i.decod
 /* ---------- boxes ---------- */
 const say = g => `${g.name}, ${players(g)} player${g.maxP===1?'':'s'}, ${time(g)}${g.platform?', '+g.platform:''}`;
 function card(g,big){
- const a=ART[g.name],b=el('button','card'+(g.platform==='Switch 2'?' s2':''));b.type='button';b.setAttribute('aria-label',say(g));paint(b,g);
- const phone=innerWidth<640,[W,H,P,FS]=big?(phone?[124,168,7,14]:[158,214,9,17]):(phone?[92,125,5,12]:[106,144,6,13]);
- b.style.cssText+=`;--w:${W}px;--h:${H}px;--p:${P}px;--fs:${FS}px`;
- const l=el('span','cl'),f=el('span','ft');
- if(a)l.append(pic(IMG+a[0]+'.jpg','',true));else{const n=el('span','nm');l.append(n);fit(n,g.name,g,W-2*P-8,(H-2*P)*.6,big?30:18,11,4)}
- f.append(el('span','',players(g)),el('i','',g.platform));b.append(l,f);b.onclick=()=>openBox(g);return b;
+ const a=ART[g.name],s2=g.platform==='Switch 2',b=el('button','case'+(s2?' s2':''));b.type='button';b.setAttribute('aria-label',say(g));paint(b,g);
+ const phone=innerWidth<640,H=big?(phone?172:220):(phone?132:150),W=Math.round(H*.62);
+ b.style.cssText+=`;--w:${W}px;--h:${H}px`;
+ const f=el('span','face'),l=el('span','art');
+ if(s2)f.append(el('span','band','SWITCH 2'));
+ if(a)l.append(pic(IMG+a[0]+'.jpg','',true));else{const n=el('span','nm');l.append(n);fit(n,g.name,g,W-16,H*.55,big?28:18,11,4)}
+ if(!s2)l.append(el('span','tag','SWITCH'));
+ f.append(l);b.append(f,el('span','pl',players(g)));b.onclick=()=>openBox(g);return b;
 }
 function front(g){
  if(g.platform)return card(g,true);
