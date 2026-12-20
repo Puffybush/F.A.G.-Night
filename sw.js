@@ -1,5 +1,5 @@
 /* Offline cache for F.A.G. Night. build.py fills in VERSION and FILES. */
-const VERSION='e9d519cbd4';
+const VERSION='f0e723abbd';
 const FILES=[
  "./",
  "./arkham-casebook/",
@@ -250,6 +250,8 @@ const FILES=[
  "./img/games/super-smash-bros-ultimate-tv.jpg",
  "./img/games/super-smash-bros-ultimate.jpg",
  "./img/games/sushi-go-party-chef-s-special.jpg",
+ "./img/games/taiko-no-tatsujin-drum-n-fun-tv.jpg",
+ "./img/games/taiko-no-tatsujin-drum-n-fun.jpg",
  "./img/games/tales-of-vesperia-definitive-edition-tv.jpg",
  "./img/games/tales-of-vesperia-definitive-edition.jpg",
  "./img/games/talisman-alliances-fate-beckons.jpg",
