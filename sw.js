@@ -1,5 +1,5 @@
 /* Offline cache for F.A.G. Night. build.py fills in VERSION and FILES. */
-const VERSION='ed57d537e4';
+const VERSION='8b196ffb3e';
 const FILES=[
  "./",
  "./arkham-casebook/",
