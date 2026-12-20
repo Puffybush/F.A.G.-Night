@@ -424,7 +424,15 @@ section.cls.collapsed{margin-top:12px}
 <style>.fag-bar{display:block;margin:0;padding:6px 14px;background:#231a2e;font:600 15px/1.2 system-ui,-apple-system,sans-serif;position:relative;z-index:50}.fag-bar a{display:inline-flex;align-items:center;min-height:36px;color:#f0b84c;text-decoration:none}</style>
 <nav class="fag-bar" aria-label="App"><a href="../">‹ All guides</a></nav>
 <div class="wrap">
-<div id="mhslot"></div>
+<style>/* game box cover in the title banner */
+.fag-covhost{position:relative;padding-right:calc(var(--covw) + 30px)!important;--covw:150px;min-height:var(--covh,0)}
+.fag-cov{position:absolute;right:var(--covr,0);top:50%;width:var(--covw);height:auto;max-height:calc(100% + 10px);object-fit:contain;transform:translateY(-50%) rotate(2.5deg);filter:drop-shadow(0 10px 12px rgba(0,0,0,.4));pointer-events:none;z-index:2}
+@media (max-width:640px){.fag-covhost{--covw:84px;padding-right:calc(var(--covw) + 16px)!important}}
+.fag-mhrow{display:flex;gap:22px;align-items:center}
+.fag-mhrow>#mhslot{flex:1;min-width:0}
+.fag-mhrow>.fag-cov{position:static;transform:rotate(2.5deg);width:160px;max-height:none;flex:none;margin-top:18px}
+@media (max-width:700px){.fag-mhrow{flex-direction:column;align-items:stretch;gap:0}.fag-mhrow>.fag-cov{order:-1;align-self:flex-end;width:96px;margin:14px 6px -4px}}
+</style><div class="fag-mhrow"><div id="mhslot"></div><img class="fag-cov" src="../img/games/arkham-horror-the-card-game-revised-core-set.jpg" alt="" decoding="async"></div>
 <div class="mhctl"><button id="mhnext" type="button">Show another header</button></div>
 <nav class="views" role="tablist">
   <button role="tab" aria-selected="true" data-view="inv">Investigators</button>
