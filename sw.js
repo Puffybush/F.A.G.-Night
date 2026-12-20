@@ -1,5 +1,5 @@
 /* Offline cache for F.A.G. Night. build.py fills in VERSION and FILES. */
-const VERSION='a4838931c1';
+const VERSION='e9d519cbd4';
 const FILES=[
  "./",
  "./arkham-casebook/",
@@ -154,6 +154,7 @@ const FILES=[
  "./img/games/lego-the-incredibles.jpg",
  "./img/games/light-fingers-tv.jpg",
  "./img/games/light-fingers.jpg",
+ "./img/games/lists.jpg",
  "./img/games/luigi-s-mansion-3-tv.jpg",
  "./img/games/luigi-s-mansion-3.jpg",
  "./img/games/mage-knight-board-game.jpg",
@@ -301,6 +302,7 @@ const FILES=[
  "./img/games/trombone-champ.jpg",
  "./img/games/underquest.jpg",
  "./img/games/unfathomable.jpg",
+ "./img/games/uno.jpg",
  "./img/games/unravel-two-tv.jpg",
  "./img/games/unravel-two.jpg",
  "./img/games/untitled-goose-game-tv.jpg",
