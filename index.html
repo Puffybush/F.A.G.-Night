@@ -60,29 +60,30 @@ a.card.has-cov:hover .cov{transform:rotate(0) translateY(-3px);transition:transf
 .g-library .head{padding:20px 22px 0;color:#10242B}
 .g-library h3{font:700 clamp(24px,3.4vw,32px)/1.08 Poppins,sans-serif;letter-spacing:-.02em}
 .g-library .body{padding:8px 22px 0;color:#10242B;font:400 17px/1.45 "Source Sans 3",sans-serif}
-.g-library::after{content:"";height:44px;margin:16px 14px 0;border-bottom:9px solid #10242B;background:linear-gradient(#E23D7C,#E23D7C) 3% 100%/13% 78%,linear-gradient(#1E5A3C,#1E5A3C) 20% 100%/17% 100%,linear-gradient(#FFCF33,#FFCF33) 36% 100%/9% 66%,linear-gradient(#27406E,#27406E) 53% 100%/19% 90%,linear-gradient(#E4572E,#E4572E) 70% 100%/12% 72%,linear-gradient(#6C3FB5,#6C3FB5) 84% 100%/10% 100%,linear-gradient(#0F4548,#0F4548) 98% 100%/11% 60%;background-repeat:no-repeat;background-origin:padding-box}
-.g-botse{background:#f8f0dc;border:1px solid #c9b68f}
-.g-botse .head{background:#3b2a1a;color:#e9cf98}
+.lshelf{display:flex;align-items:flex-end;gap:10px;height:86px;margin:16px 14px 0;padding:0 10px;border-bottom:9px solid #10242B;overflow:hidden}
+.lshelf img{flex:none;display:block;object-fit:cover;border-radius:2px;box-shadow:4px -3px 0 rgba(16,36,43,.28)}
+.g-botse{background:#f5f3ee;border:1px solid #c4bfb4}
+.g-botse .head{background:#141517;color:#c9a560}
 .g-botse h3{font:700 21px/1.15 Cinzel,Georgia,serif;letter-spacing:.02em}
-.g-botse .body{padding-top:12px;color:#2b2016;font:18px/1.4 "EB Garamond",Georgia,serif}
-.g-mc{background:#0e1530;border:3px solid #050916;box-shadow:5px 5px 0 #050916}
-.g-mc .head{background:#9b1d22;color:#fff;border-bottom:3px solid #050916;background-image:radial-gradient(rgba(255,255,255,.14) 1.5px,transparent 1.6px);background-size:10px 10px}
-.g-mc h3{font:400 30px/1 Bangers,Impact,sans-serif;letter-spacing:.04em;text-shadow:2px 2px 0 #050916}
-.g-mc .body{padding-top:12px;color:#eef1fa;font:500 16px/1.45 Barlow,sans-serif}
-a.g-mc:hover{box-shadow:5px 5px 0 #F15A24}
-.g-nemesis{background:#1b1f24;border:1px solid #323840;box-shadow:inset 4px 0 0 #efa83a}
-.g-nemesis h3{font:800 32px/1 "Big Shoulders Display",Impact,sans-serif;text-transform:uppercase;color:#efa83a;letter-spacing:.02em}
+.g-botse .body{padding-top:12px;color:#1f1f22;font:18px/1.4 "EB Garamond",Georgia,serif}
+.g-mc{background:#2a1a24;border:3px solid #0e070b;box-shadow:5px 5px 0 #0e070b}
+.g-mc .head{background:#d0202a;color:#fff;border-bottom:3px solid #0e070b;background-image:radial-gradient(rgba(255,255,255,.14) 1.5px,transparent 1.6px);background-size:10px 10px}
+.g-mc h3{font:400 30px/1 Bangers,Impact,sans-serif;letter-spacing:.04em;text-shadow:2px 2px 0 #2a1626,4px 4px 0 #f2b33d}
+.g-mc .body{padding-top:12px;color:#f6eee8;font:500 16px/1.45 Barlow,sans-serif}
+a.g-mc:hover{box-shadow:5px 5px 0 #f2b33d}
+.g-nemesis{background:#152028;border:1px solid #26363f;box-shadow:inset 4px 0 0 #7cc4dc}
+.g-nemesis h3{font:800 32px/1 "Big Shoulders Display",Impact,sans-serif;text-transform:uppercase;color:#7cc4dc;letter-spacing:.02em}
 .g-nemesis .body{color:#e3e6ea;font:15px/1.55 "IBM Plex Sans",sans-serif}
-.g-alcg{background:#E4DCC8;border:1px solid #B9AE96}
-.g-alcg .head{position:relative;background:#0E0D0C;color:#EAE3D2;overflow:hidden;isolation:isolate}
+.g-alcg{background:#e2e5d8;border:1px solid #aab39c}
+.g-alcg .head{position:relative;background:#16302c;color:#e3e9df;overflow:hidden;isolation:isolate}
 .g-alcg .head::before{content:"";position:absolute;inset:-40%;z-index:-1;background:repeating-linear-gradient(-28deg,transparent 0 14px,rgba(255,255,255,.06) 14px 24px)}
 .g-alcg h3{font:400 34px/.95 "League Gothic",Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em}
 .g-alcg .body{padding-top:12px;color:#161412;font:15.5px/1.5 "Libre Caslon Text",Georgia,serif}
-.g-casebook{background:#f8f9f6;border:1px solid #2c6a5c}
-.g-casebook .head{background:#2c6a5c;color:#f8f9f6;border-bottom:3px solid #e2bd62}
+.g-casebook{background:#f8f7ef;border:1px solid #4f5a2a}
+.g-casebook .head{background:#2e3420;color:#ecebe0;border-bottom:3px solid #b89a4a}
 .g-casebook h3{font:400 26px/1.05 "IM Fell English SC",Georgia,serif}
-.g-casebook .head::before{content:"ARKHAM HORROR · 2005";display:block;margin-bottom:6px;font:500 11px "IBM Plex Mono",monospace;letter-spacing:.08em;color:#e2bd62}
-.g-casebook .body{padding-top:12px;color:#1a2420;font:16px/1.5 "Source Sans 3",sans-serif}
+.g-casebook .head::before{content:"ARKHAM HORROR · 2005";display:block;margin-bottom:6px;font:500 11px "IBM Plex Mono",monospace;letter-spacing:.08em;color:#d4b866}
+.g-casebook .body{padding-top:12px;color:#22261b;font:16px/1.5 "Source Sans 3",sans-serif}
 /* library search results */
 #libResults{display:none;margin:-10px 0 34px}
 #libResults h2{font-size:18px;margin:0 0 10px}
@@ -149,6 +150,7 @@ const GUIDES=[
  {name:'Arkham Horror: The Card Game',st:'alcg',desc:'Investigator guide and team builder.',path:'arkham-lcg/',c:'#5f9e8f',keys:'lcg arkham investigators'},
  {name:'Arkham Horror 2nd edition',st:'casebook',desc:'Casebook: quick reference, rules, investigators, Ancient Ones, the board, and FAQ.',path:'arkham-casebook/',c:'#8e7cc3',keys:'arkham casebook ancient ones'}
 ];
+const SHELF=[["flip-7", 55, 70], ["magical-athlete-second-wind", 92, 58], ["deep-regrets", 52, 76], ["camp-grizzly-second-edition", 62, 62], ["arkham-horror-lovecraft-letter", 56, 72], ["quacks-all-in-edition", 60, 60], ["sushi-go-party-chef-s-special", 66, 66], ["blood-on-the-clocktower", 65, 78], ["all-my-children", 63, 58], ["the-crew-the-quest-for-planet-nine", 50, 70], ["too-many-bones", 79, 64], ["kinfire-delve", 52, 74]];
 const COVER={"botse": "the-elder-scrolls-betrayal-of-the-second-era", "mc": "marvel-champions-the-card-game", "nemesis": "nemesis", "alcg": "arkham-horror-the-card-game-revised-core-set", "casebook": "arkham-horror-2nd-edition"};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -158,7 +160,7 @@ function draw(){
   .sort((a,b)=>(!!b.feature)-(!!a.feature)||(!!b.path)-(!!a.path));
  $('#grid').innerHTML=list.map(g=>{
   const cov=COVER[g.st]?`<img class="cov" src="img/games/${COVER[g.st]}.jpg" alt="" decoding="async">`:'';
-  const inner=cov+`<div class="head"><h3>${esc(g.name)}</h3></div><div class="body"><p>${esc(g.desc)}</p>${g.path?'':'<div class="tags"><span class="tag">Coming soon</span></div>'}</div>`;
+  const inner=cov+`<div class="head"><h3>${esc(g.name)}</h3></div><div class="body"><p>${esc(g.desc)}</p>${g.path?'':'<div class="tags"><span class="tag">Coming soon</span></div>'}</div>`+(g.st==='library'?'<div class="lshelf" aria-hidden="true">'+SHELF.map(([f,w,h])=>`<img src="img/games/${f}.jpg" alt="" width="${w}" height="${h}" decoding="async">`).join('')+'</div>':'');
   return g.path?`<a class="card g-${g.st}${g.feature?' feature':''}${COVER[g.st]?' has-cov':''}" href="${g.path}">${inner}</a>`:`<div class="card soon" style="--c:${g.c}" aria-disabled="true">${inner}</div>`}).join('');
  const n=drawLib(q);$('#empty').style.display=(list.length||n)?'none':'block';
 }

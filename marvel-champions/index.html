@@ -451,7 +451,13 @@ textarea{width:100%;border:2.5px solid var(--line);background:var(--paper);paddi
 <body>
 <style>.fag-bar{display:block;margin:0;padding:6px 14px;background:#231a2e;font:600 15px/1.2 system-ui,-apple-system,sans-serif;position:relative;z-index:50}.fag-bar a{display:inline-flex;align-items:center;min-height:36px;color:#f0b84c;text-decoration:none}</style>
 <nav class="fag-bar" aria-label="App"><a href="../">‹ All guides</a></nav>
-<style>/* game box cover in the title banner */
+<style>/* box-art colors */
+:root{--paper:#fbf6ee;--ink:#2a1626;--ink2:#54394a;--muted:#7a6070;--line:#2a1626;--shadow:#2a1626;--soft:#f6e8d6;--blue:#d0202a;--onBlue2:#ffe0c4;--sky:#f8d6bd}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1e1219;--panel:#2a1a24;--ink:#f6eee8;--ink2:#e3d2cc;--muted:#b9a29e;--line:#a8858a;--shadow:#0e070b;--soft:#3a2430;--blue:#b51d27;--sky:#5a2a33}}
+:root[data-theme="dark"]{--paper:#1e1219;--panel:#2a1a24;--ink:#f6eee8;--ink2:#e3d2cc;--muted:#b9a29e;--line:#a8858a;--shadow:#0e070b;--soft:#3a2430;--blue:#b51d27;--sky:#5a2a33}
+.mast h1{text-shadow:3px 3px 0 #2a1626,6px 6px 0 #f2b33d}.mast p{color:#fff1e6}
+/* end box-art colors */
+/* game box cover in the title banner */
 .fag-covhost{position:relative;padding-right:calc(var(--covw) + 30px)!important;--covw:150px;min-height:var(--covh,0)}
 .fag-cov{position:absolute;right:var(--covr,0);top:50%;width:var(--covw);height:auto;max-height:calc(100% + 10px);object-fit:contain;transform:translateY(-50%) rotate(2.5deg);filter:drop-shadow(0 10px 12px rgba(0,0,0,.4));pointer-events:none;z-index:2}
 @media (max-width:640px){.fag-covhost{--covw:84px;padding-right:calc(var(--covw) + 16px)!important}}

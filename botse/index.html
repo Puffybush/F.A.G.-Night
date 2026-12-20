@@ -77,7 +77,12 @@ nav.sec{top:0}
 </style>
 <header class="top">
  <div class="wrap">
-<style>/* game box cover in the title banner */
+<style>/* box-art colors */
+:root{--bg:light-dark(#e9e6df,#141517);--panel:light-dark(#f5f3ee,#1d1e21);--ink:light-dark(#1f1f22,#e9e5dc);--mute:light-dark(#5d5a54,#a9a49a);--line:light-dark(#c4bfb4,#3a3a3e);--gold:light-dark(#86652b,#c9a560);--hero:#141517}
+header.top{background:radial-gradient(120% 140% at 85% 50%,#2a2b2e,#141517 60%)}
+a.home{color:#c9a560}header.top h1{color:#efe6d2}
+/* end box-art colors */
+/* game box cover in the title banner */
 .fag-covhost{position:relative;padding-right:calc(var(--covw) + 30px)!important;--covw:150px;min-height:var(--covh,0)}
 .fag-cov{position:absolute;right:var(--covr,0);top:50%;width:var(--covw);height:auto;max-height:calc(100% + 10px);object-fit:contain;transform:translateY(-50%) rotate(2.5deg);filter:drop-shadow(0 10px 12px rgba(0,0,0,.4));pointer-events:none;z-index:2}
 @media (max-width:640px){.fag-covhost{--covw:84px;padding-right:calc(var(--covw) + 16px)!important}}
