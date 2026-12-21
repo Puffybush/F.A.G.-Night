@@ -1,7 +1,14 @@
 /* Offline cache for F.A.G. Night. build.py fills in VERSION and FILES. */
-const VERSION='e9d8a23cca';
+const VERSION='7f2dfda534';
 const FILES=[
  "./",
+ "./img/spines/20s-20-strong-nemesis.jpg",
+ "./img/spines/20s-20-strong-solar-sentinels.jpg",
+ "./img/spines/20s-20-strong-tanglewoods-gold.jpg",
+ "./img/spines/20s-20-strong-tanglewoods-red.jpg",
+ "./img/spines/20s-20-strong-tanglewoods-rose.jpg",
+ "./img/spines/20s-20-strong-tanglewoods-white.jpg",
+ "./img/spines/20s-20-strong-too-many-bones.jpg",
  "./img/spines/arkham-horror-2nd-edition.jpg",
  "./img/spines/arkham-horror-lovecraft-letter.jpg",
  "./img/spines/arkham-horror-the-card-game-revised-core-set.jpg",
@@ -39,6 +46,7 @@ const FILES=[
  "./img/spines/horrified-world-of-monsters.jpg",
  "./img/spines/iron-helm.jpg",
  "./img/spines/kinfire-delve.jpg",
+ "./img/spines/labyrinth.jpg",
  "./img/spines/mage-knight-board-game.jpg",
  "./img/spines/magical-athlete-second-wind.jpg",
  "./img/spines/mansions-of-madness.jpg",
