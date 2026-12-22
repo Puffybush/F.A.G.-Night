@@ -476,7 +476,7 @@ function spin(games){
 $('#pick').onclick=()=>spin(pool().filter(g=>!g.secretMenu));
 
 /* ---------- find ---------- */
-const MECH=[...new Set(GAMES.filter(g=>!g.campaign||g.shelfToo).flatMap(g=>g.mechanics||[]))].sort();
+const MECH=[...new Set(GAMES.flatMap(g=>g.mechanics||[]))].sort();
 const FD={players:[...Array(8)].map((_,i)=>[i+1+'',g=>fits(g,i+1,i+1)]).concat([['9+',g=>g.maxP>=9]]),
  time:[['Under 20 min','under20'],['20–45 min','20to45'],['45 min to 2 hrs','45to120'],['2 hrs or more','120plus']].map(([t,k])=>[t,g=>buckets(g).includes(k)]),
  mood:['Cooperative','Dueling','Points race','Competitive'].map(t=>[t,g=>moods(g).includes(t)]),
@@ -507,7 +507,7 @@ function findLayout(all,host){
 function drawFind(){
  const q=$('#q').value.trim().toLowerCase();
  Object.keys(FD).forEach(k=>[...$(`[data-f=${k}]`).children].forEach((b,i)=>b.setAttribute('aria-pressed',on[k].has(i))));
- hits=GAMES.filter(g=>(!g.campaign||g.shelfToo)&&(!q||[g.name,g.platform||'',...g.themes,...(g.mechanics||[]),...((window.FAG_PACKS||{})[g.name]||[]).map(x=>x.name)].join(' ').toLowerCase().includes(q))&&Object.keys(FD).every(k=>!on[k].size||[...on[k]][k==='only'?'every':'some'](i=>FD[k][i][1](g)))).sort(byRating);
+ hits=GAMES.filter(g=>(!q||[g.name,g.platform||'',...g.themes,...(g.mechanics||[]),...((window.FAG_PACKS||{})[g.name]||[]).map(x=>x.name)].join(' ').toLowerCase().includes(q))&&Object.keys(FD).every(k=>!on[k].size||[...on[k]][k==='only'?'every':'some'](i=>FD[k][i][1](g)))).sort(byRating);
  $('#n').textContent=hits.length===1?'1 game':hits.length+' games';$('#pick2').hidden=hits.length<2;
  const f=$('#found');f.replaceChildren();if(hits.length)findLayout(hits,f);else f.append(el('p','none','Nothing matches. Take off a filter or two.'));
 }
