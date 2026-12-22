@@ -421,6 +421,7 @@ function openBox(g,from){
  (g.notes||[]).forEach(t=>li(t));g.themes.forEach(t=>li(t));(g.mechanics||[]).forEach(t=>li(t));
  const a=el('div','acts');
  if(GUIDES[g.name]){const l=el('a','go','Open the guide');l.href=BASE+GUIDES[g.name];a.append(l)}
+ if(window.FAG&&FAG.statsUrl()){const l=el('a','go','Log this game');l.href=BASE+'stats/#log='+encodeURIComponent(g.name);a.append(l)}
  if(again){const b=el('button','go','Pick another');b.onclick=()=>spin(again);a.append(b)}
  const x=el('button','chip','Put it back');x.style.minHeight='52px';x.onclick=()=>dlg.close();a.append(x);
  if(art){n.textContent=g.name;i.append(n)}

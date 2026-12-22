@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#231a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="F.A.G. Night">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" href="../icons/favicon.png">
+<title>Game Night Stats</title>
+<style>
+@font-face{font-family:'Poppins';font-weight:700;font-display:swap;src:url(../fonts/poppins-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Source Sans 3';font-weight:400;font-display:swap;src:url(../fonts/source-sans-3-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Source Sans 3';font-weight:600;font-display:swap;src:url(../fonts/source-sans-3-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Source Sans 3';font-weight:700;font-display:swap;src:url(../fonts/source-sans-3-latin-700-normal.woff2) format('woff2')}
+:root{color-scheme:dark;--bg:#2A1B3D;--panel:#3A3237;--panel2:#4a4046;--ink:#FFE38A;--mute:#d9c48a;--line:#55494f;--yellow:#FFD54A;--orange:#F15A24;--amber:#F7931E;--gold:#FBB03B;--dark:#1A0C08}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.4 'Source Sans 3',system-ui,sans-serif;min-height:100vh}
+.fag-bar{display:block;margin:0;padding:6px 14px;background:#231a2e;font:600 15px/1.2 system-ui,-apple-system,sans-serif;position:relative;z-index:50}
+.fag-bar a{display:inline-flex;align-items:center;min-height:36px;color:#f0b84c;text-decoration:none}
+a{color:var(--yellow)}
+button,input,select{font:inherit;color:inherit}
+.top{display:flex;align-items:center;gap:12px;padding:16px 20px 14px;border-bottom:3px solid var(--orange)}
+.top h1{margin:0;font:700 24px/1.1 Poppins,sans-serif;color:var(--yellow);flex:1;min-width:0}
+.top .sub{display:block;font:400 14px 'Source Sans 3',sans-serif;color:var(--mute);margin-top:2px}
+.back{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border-radius:12px;background:var(--panel);text-decoration:none}
+.wrap{max-width:560px;margin:0 auto;padding:18px 20px 48px;display:flex;flex-direction:column;gap:20px}
+h2{margin:0;font:700 19px/1.2 Poppins,sans-serif;color:var(--yellow)}
+h2 small{font:600 16px 'Source Sans 3',sans-serif;color:var(--mute)}
+.mute{color:var(--mute)}.small{font-size:15px}.tiny{font-size:14px}
+.sec{display:flex;flex-direction:column;gap:10px}
+.card{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.card .ttl{font:700 21px/1.2 Poppins,sans-serif;color:var(--ink);text-decoration:none}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:4px;border-radius:14px;background:var(--panel)}
+.tabs a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;font:700 15px Poppins,sans-serif;color:var(--ink);text-decoration:none;text-align:center}
+.tabs a[aria-current=page]{background:var(--yellow);color:var(--dark)}
+.rank{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.rank .n{font:700 20px/1 Poppins,sans-serif;color:var(--yellow);text-align:center}
+.rank .nm{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rank .nm b{font-size:18px}
+.rank .sc{font:700 22px/1 Poppins,sans-serif}
+.line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;background:var(--panel);text-decoration:none;color:var(--ink)}
+.line.dash{background:none;border:1px dashed var(--line)}
+.line b{font-weight:700}
+.line .r{color:var(--mute);text-align:right;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tile{padding:12px;border-radius:14px;background:var(--panel)}
+.tile b{display:block;font:700 26px/1 Poppins,sans-serif}
+.tile span{display:block;font-size:14px;color:var(--mute);margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 18px;border-radius:12px;background:var(--panel);color:var(--ink);border:2px solid var(--line);font-weight:600;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--yellow);color:var(--dark);border-color:var(--yellow)}
+.chip.win[aria-pressed=true]{background:var(--orange);border-color:var(--orange)}
+.chip.add{border:2px dashed var(--amber);background:none;color:var(--gold)}
+.btn{display:flex;align-items:center;justify-content:center;min-height:56px;padding:0 18px;border-radius:16px;border:0;background:var(--yellow);color:var(--dark);font:700 19px Poppins,sans-serif;text-decoration:none;cursor:pointer;text-align:center}
+.btn.sm{min-height:48px;font-size:17px;border-radius:12px}
+.btn.ghost{background:none;color:var(--yellow);border:2px solid var(--line)}
+.btn[disabled]{opacity:.45;cursor:default}
+.field{width:100%;height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}
+.field::placeholder{color:#a8977a}
+.pill{font-size:14px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--panel2);color:var(--ink)}
+.pill.warn{background:none;border:1px solid var(--amber);color:var(--gold)}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 14px;border-radius:12px;background:var(--panel)}
+.card .srow{background:var(--bg)}
+.srow.me{border:2px solid var(--yellow)}
+.srow .field{width:120px;height:40px;text-align:center}
+.srow span.v{padding:4px 8px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:14px;background:var(--panel2)}
+.linkbtn{background:none;border:0;padding:6px 0;color:var(--yellow);font-weight:600;text-decoration:underline;cursor:pointer}
+.note{font-size:15px;line-height:1.45;color:var(--mute)}
+.center{text-align:center}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:92vw;padding:12px 18px;border-radius:14px;background:var(--yellow);color:var(--dark);font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.4);z-index:99}
+.hist{display:flex;flex-direction:column;border-radius:12px;background:var(--panel);padding:2px 14px}
+.hist a,.hist div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+.hist>:last-child{border-bottom:0}
+.hist .r{color:var(--mute);text-align:right;flex:none}
+.hist .won{color:var(--yellow);font-weight:700}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<nav class="fag-bar" aria-label="App"><a href="../">‹ All guides</a></nav><script src="../fag.js" data-root=".."></script>
+<main id="app" aria-live="polite"></main>
+<div id="toast" class="toast" role="status" hidden></div>
+<script>
+'use strict';
+const MIN_GAMES=3, PRIOR=3;
+const K={code:'fag-stats-code',me:'fag-stats-me',data:'fag-stats-data',queue:'fag-stats-queue'};
+const URL_=window.FAG&&FAG.statsUrl?FAG.statsUrl():'';
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc=encodeURIComponent;
+const BACK='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFE38A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+
+let D=ls.get(K.data,{players:[],plays:[]});
+let Q=ls.get(K.queue,[]);
+let LIB=[];
+let offline=false, loaded=false, codeError='';
+const LOG={};
+let confirmDel=null;
+
+/* ---------- helpers ---------- */
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmtDate(s){if(!s)return '';if(s===today())return 'Tonight';const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);if(!m)return s;const y=+m[1]!==new Date().getFullYear()?', '+m[1]:'';return MON[+m[2]-1]+' '+(+m[3])+y}
+function fmtTime(iso){const t=Date.parse(iso);if(!isFinite(t))return '';return new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
+function fmtN(x){if(Math.abs(x-Math.round(x))<1e-9)return String(Math.round(x));if(Math.abs(x*2-Math.round(x*2))<1e-9){const f=Math.floor(x);return (f?f:'')+'½'}return x.toFixed(1)}
+function wins(w,g){const n=fmtN(w);return `${n} win${n==='1'?'':'s'} in ${g} game${g===1?'':'s'}`}
+function winsShort(w,g){const n=fmtN(w);return `${n} win${n==='1'?'':'s'} in ${g}`}
+function ord(n){const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
+function andList(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+(a.length>2?',':'')+' and '+a[a.length-1]}
+function cmpName(a,b){return a.localeCompare(b,undefined,{sensitivity:'base'})}
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3200)}
+function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function isOpen(p){return p.pending||Date.parse(p.closes)>Date.now()}
+
+/* ---------- data ---------- */
+function plays(){
+  let list=(D.plays||[]).map(p=>({...p,scores:{...(p.scores||{})}}));
+  for(const op of Q){
+    if(op.action==='log')list.push({...op.play,scores:{...(op.play.scores||{})},pending:true,at:op.play.at,closes:op.play.closes});
+    else if(op.action==='score'){const p=list.find(x=>x.id===op.id);if(p)p.scores[op.name]=Number(op.score)}
+    else if(op.action==='delete')list=list.filter(x=>x.id!==op.id);
+  }
+  return list;
+}
+function people(list){
+  const seen=new Map();
+  (D.players||[]).forEach(n=>{if(!seen.has(n.toLowerCase()))seen.set(n.toLowerCase(),n)});
+  list.forEach(p=>p.players.forEach(n=>{if(!seen.has(n.toLowerCase()))seen.set(n.toLowerCase(),n)}));
+  return [...seen.values()];
+}
+function compute(list){
+  const S={board:{rows:{}},video:{rows:{}},team:{games:{},w:0,l:0,people:{}}};
+  for(const p of list){
+    if(p.mode==='team'){
+      const won=p.team==='won',T=S.team,g=T.games[p.game]||(T.games[p.game]={name:p.game,n:0,w:0,l:0,last:''});
+      g.n++;won?g.w++:g.l++;if(p.date>g.last)g.last=p.date;won?T.w++:T.l++;
+      p.players.forEach(n=>{const r=T.people[n]||(T.people[n]={n:0,w:0,l:0});r.n++;won?r.w++:r.l++});
+      continue;
+    }
+    const R=S[p.kind==='video'?'video':'board'].rows,N=p.players.length,W=p.winners.length;
+    p.players.forEach(n=>{
+      const r=R[n]||(R[n]={name:n,games:0,wins:0,exp:0,byGame:{}});
+      const w=W&&p.winners.includes(n)?1/W:0;
+      r.games++;r.exp+=1/N;r.wins+=w;
+      const b=r.byGame[p.game]||(r.byGame[p.game]={game:p.game,games:0,wins:0});b.games++;b.wins+=w;
+    });
+  }
+  for(const k of ['board','video']){
+    const all=Object.values(S[k].rows);all.forEach(r=>r.fair=(r.wins+PRIOR)/(r.exp+PRIOR));
+    S[k].ranked=all.filter(r=>r.games>=MIN_GAMES).sort((a,b)=>b.fair-a.fair||cmpName(a.name,b.name));
+    S[k].ranked.forEach((r,i)=>r.rank=i+1);
+    S[k].unranked=all.filter(r=>r.games<MIN_GAMES).sort((a,b)=>cmpName(a.name,b.name));
+  }
+  return S;
+}
+function orderNames(names,kind,list,S){
+  const R=S[kind].rows,rk=n=>(R[n]&&R[n].rank)||1e9;
+  const byRank=(a,b)=>rk(a)-rk(b)||cmpName(a,b);
+  const latest=[...list].sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')))[0];
+  let first=[];
+  if(latest){
+    const sc=latest.scores||{},has=Object.keys(sc).length>0,key=n=>n in sc?sc[n]:-1e15;
+    first=latest.players.filter(n=>names.includes(n)).sort((a,b)=>(latest.winners.includes(b)-latest.winners.includes(a))||(has?key(b)-key(a):0)||byRank(a,b));
+  }
+  return first.concat(names.filter(n=>!first.includes(n)).sort(byRank));
+}
+function libInfo(name){const n=String(name||'').trim().toLowerCase();return LIB.find(g=>g.name.toLowerCase()===n)||null}
+function lastPlayOf(game,list){const n=game.toLowerCase();return [...list].filter(p=>p.game.toLowerCase()===n).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')))[0]||null}
+
+/* ---------- network ---------- */
+async function getData(){
+  const r=await fetch(URL_+(URL_.includes('?')?'&':'?')+'action=data&code='+enc(ls.get(K.code,'')),{cache:'no-store'});
+  return r.json();
+}
+async function post(body){
+  const r=await fetch(URL_,{method:'POST',body:JSON.stringify({...body,code:ls.get(K.code,'')})});
+  return r.json();
+}
+async function refresh(){
+  if(!URL_||!ls.get(K.code,''))return render();
+  try{
+    const res=await getData();offline=false;
+    if(res.ok){D={players:res.players||[],plays:res.plays||[]};ls.set(K.data,D);loaded=true}
+    else if(res.error==='code'){ls.del(K.code);codeError='That code didn’t work. Check with the group and try again.'}
+  }catch(e){offline=true}
+  render();
+}
+let flushing=false;
+async function flush(){
+  if(flushing||!URL_||!ls.get(K.code,''))return;
+  flushing=true;let changed=false;
+  try{
+    while(Q.length){
+      const op=Q[0];let res;
+      try{res=await post(op)}catch(e){offline=true;break}
+      offline=false;
+      if(res.error==='code'){ls.del(K.code);codeError='That code didn’t work. Check with the group and try again.';break}
+      if(!res.ok){
+        if(res.error==='closed')toast('That game is locked now, so the change didn’t go through.');
+        else if(res.error!=='gone')toast('Something didn’t save. Try that again.');
+      }
+      Q.shift();ls.set(K.queue,Q);changed=true;
+    }
+  }finally{flushing=false}
+  if(changed)await refresh();else render();
+}
+function queue(op){Q.push(op);ls.set(K.queue,Q);render();flush()}
+
+async function loadLib(){
+  try{
+    const t=await (await fetch('../menu/')).text();
+    const i=t.indexOf('const GAMES = ');if(i<0)return;
+    let j=t.indexOf('[',i),d=0,s=false,q='';
+    for(let k=j;k<t.length;k++){const c=t[k];
+      if(s){if(c==='\\')k++;else if(c===q)s=false;continue}
+      if(c==='"'||c==="'"){s=true;q=c}else if(c==='[')d++;else if(c===']'&&--d===0){j=[j,k+1];break}
+    }
+    LIB=JSON.parse(t.slice(j[0],j[1])).map(g=>({name:g.name,video:!!g.platform,coop:!!g.coop,comp:!!g.comp}));
+    if(location.hash.startsWith('#log'))render();
+  }catch(e){}
+}
+
+/* ---------- screens ---------- */
+function hdr(title,back,sub){
+  return `<div class="top">${back?`<a class="back" href="${back}" aria-label="Back">${BACK}</a>`:''}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${offline?'<span class="pill warn">Offline</span>':''}</div>`;
+}
+function screenSetup(){
+  return hdr('Game Night Stats')+`<div class="wrap"><p class="note">Stats aren’t switched on yet. Once the group’s Google Sheet is connected, you’ll log games and see the rankings here.</p></div>`;
+}
+function screenCode(){
+  return hdr('Game Night Stats')+`<div class="wrap"><form id="codeForm" class="sec">
+<h2>Enter the group code</h2>
+<p class="note">Ask anyone in the group for it. You only type it once on this device.</p>
+<label class="sec"><span class="tiny mute">Group code</span><input class="field" id="code" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+${codeError?`<p class="small" style="color:var(--gold)">${esc(codeError)}</p>`:''}
+<button class="btn" type="submit">Join</button></form></div>`;
+}
+function screenRank(tab){
+  const list=plays(),S=compute(list);
+  const tabs=[['board','Board games','#'],['video','Video games','#video'],['team','Co-op','#team']].map(([id,l,h])=>`<a href="${h}" ${id===tab?'aria-current="page"':''}>${l}</a>`).join('');
+  let body='';
+  if(tab==='team'){
+    const T=S.team,games=Object.values(T.games).sort((a,b)=>b.n-a.n||String(b.last).localeCompare(String(a.last)));
+    body=!games.length?`<p class="note">No team games logged yet. Games played as a team, like Arkham Horror or Marvel Champions, show up here.</p>`:
+    `<p class="note">Team games aren’t ranked. This is how the group does together.</p>
+<div class="tiles two"><div class="tile"><b>${T.w}–${T.l}</b><span>Team wins–losses</span></div><div class="tile"><b>${Math.round(100*T.w/(T.w+T.l))}%</b><span>Team win rate</span></div></div>
+<div class="sec">${games.map(g=>`<a class="line" href="#g=${enc(g.name)}"><span><b>${esc(g.name)}</b><br><span class="tiny mute">Played ${g.n} time${g.n>1?'s':''} · last on ${esc(fmtDate(g.last))}</span></span><span style="font:700 20px Poppins,sans-serif;white-space:nowrap">${g.w}–${g.l}</span></a>`).join('')}</div>`;
+  }else{
+    const B=S[tab];
+    body=!B.ranked.length&&!B.unranked.length?`<p class="note">No ${tab==='video'?'video':'board'} games logged yet. Log one and the rankings start here.</p>`:
+    `<p class="note">Fair score: <strong style="color:var(--ink)">1.00</strong> means you win as often as expected for the size of the table. Higher is better. Everyone starts near 1.00, and your real results take over as you play more.</p>
+${B.ranked.length?`<div class="sec">${B.ranked.map(r=>`<a class="rank" href="#p=${enc(r.name)}"><span class="n">${r.rank}</span><span class="nm"><b>${esc(r.name)}</b><span class="tiny mute">${wins(r.wins,r.games)}</span></span><span class="sc">${r.fair.toFixed(2)}</span></a>`).join('')}</div>`:''}
+${B.unranked.length?`<div class="sec"><h2 style="font-size:17px">Not ranked yet</h2>${B.unranked.map(r=>{const m=MIN_GAMES-r.games;return `<a class="line dash" href="#p=${enc(r.name)}"><b>${esc(r.name)}</b><span class="r small">${r.games} game${r.games>1?'s':''} · ${m} more to be ranked</span></a>`}).join('')}</div>`:''}`;
+  }
+  const open=list.filter(isOpen).length;
+  return hdr('Rankings')+`<div class="wrap"><nav class="tabs" aria-label="Which record">${tabs}</nav>${body}
+<a class="btn" href="#log">Log a game</a>
+<a class="center" href="#tonight" style="font-weight:600">${open?`Tonight’s games (${open}) · add your score`:'Recent games'}</a></div>`;
+}
+
+function resetLog(game){
+  Object.assign(LOG,{game:game||'',date:today(),players:[],winners:[],scores:{},team:'',mode:'',kind:'',adding:false,newName:'',suggest:'',by:ls.get(K.me,''),err:''});
+}
+function logKind(){const i=libInfo(LOG.game);if(i)return i.video?'video':'board';const p=lastPlayOf(LOG.game,plays());return LOG.kind||(p&&p.kind)||''}
+function logModeFixed(){const i=libInfo(LOG.game);if(!i)return '';if(i.coop&&!i.comp)return 'team';if(i.comp&&!i.coop)return 'versus';return ''}
+function logMode(){return logModeFixed()||LOG.mode}
+function screenLog(){
+  const list=plays(),S=compute(list),kind=logKind()||'board',mode=logMode();
+  const names=orderNames(people(list).concat(LOG.players.filter(n=>!people(list).includes(n))),mode==='team'?'board':kind,list,S);
+  const info=libInfo(LOG.game),known=LOG.game&&(info||lastPlayOf(LOG.game,list));
+  const opts=[...new Set(LIB.map(g=>g.name).concat(list.map(p=>p.game)))].sort(cmpName);
+  const chip=(n,on,cls,act)=>`<button type="button" class="chip ${cls||''}" aria-pressed="${on}" data-act="${act}" data-n="${esc(n)}">${esc(n)}</button>`;
+  const sel=names.filter(n=>LOG.players.includes(n));
+  let h=hdr('Log a game','#')+`<div class="wrap">
+<div class="sec"><h2>Game</h2>
+<input class="field" id="game" list="gameList" placeholder="Start typing a game" value="${esc(LOG.game)}" autocomplete="off">
+<datalist id="gameList">${opts.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>
+${LOG.game?`<div class="chips">${info||logKind()?`<span class="pill">${kind==='video'?'Video game':'Board game'}</span>`:''}${mode?`<span class="pill">${mode==='team'?'Co-op':'Counts for rankings'}</span>`:''}</div>`:''}
+${LOG.game&&!info&&!lastPlayOf(LOG.game,list)?`<div class="sec"><span class="small mute">Board game or video game?</span><div class="chips">${chip('Board game',LOG.kind==='board','','kind" data-v="board')}${chip('Video game',LOG.kind==='video','','kind" data-v="video')}</div></div>`:''}
+${LOG.game&&!logModeFixed()?`<div class="sec"><span class="small mute">Played as a team or against each other?</span><div class="chips">${chip('Against each other',LOG.mode==='versus','','mode" data-v="versus')}${chip('As a team',LOG.mode==='team','','mode" data-v="team')}</div></div>`:''}
+<label class="small mute" style="display:flex;align-items:center;gap:10px">Date <input class="field" type="date" id="date" value="${esc(LOG.date)}" style="width:auto;height:44px"></label>
+</div>
+<div class="sec"><h2>Who played?</h2>
+${names.length?`<div class="chips">${names.map(n=>chip(n,LOG.players.includes(n),'','player')).join('')}</div>`:'<p class="note">Nobody’s on the list yet. Add everyone who played; next time they’re one tap away.</p>'}
+${LOG.adding?`<div class="sec"><div style="display:flex;gap:8px"><input class="field" id="newName" placeholder="Their name" value="${esc(LOG.newName)}" autocomplete="off" autocapitalize="words"><button type="button" class="btn sm" data-act="addName" style="flex:none">Add</button></div>
+${LOG.suggest?`<div class="bar"><span>Did you mean <b>${esc(LOG.suggest)}</b>?</span><span style="display:flex;gap:12px"><button type="button" class="linkbtn" data-act="useSuggest">Yes</button><button type="button" class="linkbtn" data-act="noSuggest">No, add new</button></span></div>`:''}</div>`
+:`<div><button type="button" class="chip add" data-act="adding">+ Add someone new</button></div>`}
+</div>`;
+  if(mode==='team'){
+    h+=`<div class="sec"><h2>Did the team win?</h2><div class="chips">${chip('We won',LOG.team==='won','win','team" data-v="won')}${chip('We lost',LOG.team==='lost','','team" data-v="lost')}</div></div>`;
+  }else{
+    h+=`<div class="sec"><h2>Who won?</h2><span class="small mute">Tap more than one for a tie.</span>
+${sel.length?`<div class="chips">${sel.map(n=>chip(n,LOG.winners.includes(n),'win','winner')).join('')}</div>`:'<span class="small mute">Pick who played first.</span>'}</div>
+<div class="sec"><h2>Scores <small>(optional)</small></h2><p class="note" style="margin:0">Type them all here, or leave them blank and let each player add their own from their phone until tomorrow night.</p>
+${sel.map(n=>`<label class="srow"><span style="font-weight:600">${esc(n)}</span><input class="field" inputmode="decimal" data-score="${esc(n)}" placeholder="Score" value="${esc(LOG.scores[n]??'')}"></label>`).join('')}</div>`;
+  }
+  const names2=people(list);
+  h+=`<label class="small mute" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">Logged by <select class="field" id="by" style="width:auto;height:44px"><option value="">Choose</option>${names2.concat(LOG.players.filter(n=>!names2.includes(n))).sort(cmpName).map(n=>`<option ${n===LOG.by?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
+${LOG.err?`<p class="small" style="color:var(--gold);margin:0">${esc(LOG.err)}</p>`:''}
+<button type="button" class="btn" data-act="save">Save game</button>
+<p class="tiny mute center" style="margin:0">No signal? It saves on this phone and sends itself later.</p></div>`;
+  return h;
+}
+function similar(a,b){
+  a=a.toLowerCase();b=b.toLowerCase();if(a===b)return true;
+  if(a.length>=3&&(b.startsWith(a)||a.startsWith(b)))return true;
+  const m=a.length,n=b.length;if(Math.abs(m-n)>2)return false;
+  let prev=[...Array(n+1).keys()];
+  for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}
+  return prev[n]<=(Math.min(m,n)<=4?1:2);
+}
+function addName(name){
+  name=name.replace(/[,;=]/g,' ').replace(/\s+/g,' ').trim().slice(0,40);if(!name)return;
+  name=name.charAt(0).toUpperCase()+name.slice(1);
+  const all=people(plays()).concat(LOG.players);
+  const same=all.find(n=>n.toLowerCase()===name.toLowerCase());
+  if(same){if(!LOG.players.includes(same))LOG.players.push(same);Object.assign(LOG,{adding:false,newName:'',suggest:''});return}
+  if(!LOG.suggest){const s=all.find(n=>similar(name,n));if(s){LOG.suggest=s;LOG.newName=name;return}}
+  LOG.players.push(name);Object.assign(LOG,{adding:false,newName:'',suggest:''});
+}
+function saveLog(){
+  const list=plays(),mode=logMode(),kind=logKind();
+  const game=LOG.game.trim();
+  if(!game)return LOG.err='Pick the game first.';
+  if(!libInfo(game)&&!lastPlayOf(game,list)&&!LOG.kind)return LOG.err='Choose board game or video game.';
+  if(!mode)return LOG.err='Choose whether you played as a team or against each other.';
+  if(!LOG.players.length)return LOG.err='Tap everyone who played.';
+  if(mode==='team'&&!LOG.team)return LOG.err='Tap whether the team won or lost.';
+  if(mode==='versus'&&!LOG.winners.some(n=>LOG.players.includes(n)))return LOG.err='Tap who won.';
+  const info=libInfo(game),prev=lastPlayOf(game,list),name=info?info.name:prev?prev.game:game;
+  const scores={};
+  if(mode==='versus')for(const n of LOG.players){const v=String(LOG.scores[n]??'').trim();if(v!==''&&isFinite(Number(v)))scores[n]=Number(v)}
+  const now=Date.now();
+  const play={id:newId(),date:LOG.date||today(),game:name,kind:kind||'board',mode,players:[...LOG.players],
+    winners:mode==='team'?[]:LOG.winners.filter(n=>LOG.players.includes(n)),scores,team:mode==='team'?LOG.team:'',by:LOG.by,
+    at:new Date(now).toISOString(),closes:new Date(now+864e5).toISOString()};
+  if(LOG.by)ls.set(K.me,ls.get(K.me,'')||LOG.by);
+  resetLog();
+  location.hash='#tonight';
+  queue({action:'log',play});
+  toast('Saved.');
+  return '';
+}
+
+function resultLine(p){
+  if(p.mode==='team')return p.team==='won'?'The team won':'The team lost';
+  if(!p.winners.length)return 'No winner recorded';
+  return (p.winners.length>1?'Tie: ':'Winner: ')+andList(p.winners);
+}
+function screenTonight(){
+  const list=plays(),me=ls.get(K.me,''),all=people(list);
+  const open=list.filter(isOpen).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
+  let h=hdr('Tonight’s games','#')+`<div class="wrap">`;
+  h+=me?`<div class="bar"><span>You’re <b>${esc(me)}</b> on this device</span><button type="button" class="linkbtn" data-act="notMe">Not you?</button></div>`
+    :all.length?`<div class="sec"><h2 style="font-size:17px">Who are you?</h2><span class="small mute">So you can add your own scores.</span><div class="chips">${all.sort(cmpName).map(n=>`<button type="button" class="chip" data-act="setMe" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>`:'';
+  if(!open.length){
+    const recent=[...list].sort((a,b)=>String(b.at||'').localeCompare(String(a.at||''))).slice(0,5);
+    h+=`<p class="note">Nothing logged in the last day.</p><a class="btn" href="#log">Log a game</a>`;
+    if(recent.length)h+=`<div class="sec"><h2>Recent games</h2><div class="hist">${recent.map(p=>`<a href="#g=${enc(p.game)}"><span><b>${esc(p.game)}</b> · ${esc(fmtDate(p.date))}</span><span class="r">${esc(resultLine(p))}</span></a>`).join('')}</div></div>`;
+    return h+'</div>';
+  }
+  for(const p of open){
+    const by=p.by?`Logged by ${esc(p.by)}`:'Logged',t=fmtTime(p.at);
+    h+=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><a class="ttl" href="#g=${enc(p.game)}">${esc(p.game)}</a>${p.mode==='team'?'<span class="pill">Co-op</span>':''}${p.pending?'<span class="pill warn">Waiting to send</span>':''}</div>
+<span class="small mute">${by}${t?' at '+esc(t):''} · ${esc(resultLine(p))}</span>`;
+    if(p.mode==='team'){
+      h+=`<span class="small mute">Played: ${esc(andList(p.players))}</span>`;
+    }else{
+      const sorted=[...p.players].sort((a,b)=>((b in p.scores)-(a in p.scores))||((p.scores[b]??0)-(p.scores[a]??0))||cmpName(a,b));
+      h+=`<div class="sec" style="gap:6px">${sorted.map(n=>{
+        if(n===me&&!(n in p.scores))return `<label class="srow me"><span style="font-weight:700">${esc(n)} (you)</span><input class="field" inputmode="decimal" data-myscore="${esc(p.id)}" placeholder="Your score"></label>`;
+        return `<div class="srow"><span>${esc(n)}${p.winners.includes(n)?' <span class="tiny mute">· won</span>':''}</span><span class="v ${n in p.scores?'':'mute'}" style="${n in p.scores?'font-weight:700':''}">${n in p.scores?esc(fmtN(p.scores[n])):'Not added yet'}</span></div>`}).join('')}</div>`;
+      if(me&&p.players.includes(me)&&!(me in p.scores))h+=`<button type="button" class="btn sm" data-act="myScore" data-id="${esc(p.id)}">Add my score</button>`;
+      if(!p.pending)h+=`<span class="tiny mute">Scores can be added until ${esc(fmtTime(p.closes))} ${new Date(Date.parse(p.closes)).toDateString()===new Date().toDateString()?'today':'tomorrow'}, then this game locks.</span>`;
+    }
+    h+=confirmDel===p.id?`<div class="bar"><span>Delete this game?</span><span style="display:flex;gap:14px"><button type="button" class="linkbtn" data-act="del" data-id="${esc(p.id)}">Delete</button><button type="button" class="linkbtn" data-act="keep">Keep it</button></span></div>`
+      :`<button type="button" class="linkbtn" style="align-self:flex-start" data-act="askDel" data-id="${esc(p.id)}">Delete this game</button>`;
+    h+='</div>';
+  }
+  return h+`<a class="btn ghost" href="#log">Log another game</a></div>`;
+}
+
+function placeOf(p,n){
+  if(p.mode==='team')return p.team==='won'?['Team won',true]:['Team lost',false];
+  if(p.winners.includes(n))return [p.winners.length>1?'Tied for the win':'Won',true];
+  const sc=p.scores||{};
+  if(n in sc){const s=sc[n],better=p.players.filter(x=>x in sc&&sc[x]>s).length;return [`${ord(better+1)} of ${p.players.length}`,false]}
+  return ['Lost',false];
+}
+function screenPlayer(name){
+  const list=plays(),S=compute(list),mine=list.filter(p=>p.players.includes(name));
+  let h=hdr(name,'#')+`<div class="wrap">`;
+  if(!mine.length)return h+`<p class="note">No games logged for ${esc(name)} yet.</p></div>`;
+  for(const k of ['board','video']){
+    const r=S[k].rows[name];if(!r)continue;
+    const best=Object.values(r.byGame).sort((a,b)=>b.wins-a.wins||b.wins/b.games-a.wins/a.games||b.games-a.games).slice(0,3);
+    h+=`<div class="sec"><h2>${k==='video'?'Video games':'Board games'}</h2><div class="tiles">
+<div class="tile"><b>${r.rank?ord(r.rank):'—'}</b><span>${r.rank?`of ${S[k].ranked.length} ranked`:`${MIN_GAMES-r.games} more to rank`}</span></div>
+<div class="tile"><b>${r.fair.toFixed(2)}</b><span>Fair score</span></div>
+<div class="tile"><b>${fmtN(r.wins)}/${r.games}</b><span>Wins / games</span></div></div>
+${best.map(b=>`<a class="line" href="#g=${enc(b.game)}"><b>${esc(b.game)}</b><span class="r">${winsShort(b.wins,b.games)}</span></a>`).join('')}</div>`;
+  }
+  const T=S.team.people[name];
+  if(T)h+=`<div class="sec"><h2>Co-op</h2><div class="line"><b>On the team ${T.n} time${T.n>1?'s':''}</b><span class="r">${T.w} win${T.w===1?'':'s'} · ${T.l} loss${T.l===1?'':'es'}</span></div></div>`;
+  const recent=[...mine].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.at||'').localeCompare(String(a.at||''))).slice(0,6);
+  h+=`<div class="sec"><h2>Recent games</h2><div class="hist">${recent.map(p=>{const [t,w]=placeOf(p,name);return `<a href="#g=${enc(p.game)}"><span><b>${esc(p.game)}</b> · ${esc(fmtDate(p.date))}</span><span class="r ${w?'won':''}">${esc(t)}</span></a>`}).join('')}</div></div>`;
+  return h+'</div>';
+}
+function screenGame(game){
+  const list=plays(),g=game.toLowerCase(),mine=list.filter(p=>p.game.toLowerCase()===g).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.at||'').localeCompare(String(a.at||'')));
+  const info=libInfo(game),name=info?info.name:mine[0]?mine[0].game:game;
+  let h=hdr(name,'#',mine.length?`Played ${mine.length} time${mine.length>1?'s':''} · last on ${fmtDate(mine[0].date)}`:'')+`<div class="wrap">`;
+  if(!mine.length)return h+`<p class="note">Not logged yet.</p><a class="btn" href="#log=${enc(name)}">Log this game</a></div>`;
+  const vs=mine.filter(p=>p.mode!=='team'),tm=mine.filter(p=>p.mode==='team');
+  if(vs.length){
+    const R={};vs.forEach(p=>{const W=p.winners.length;p.players.forEach(n=>{const r=R[n]||(R[n]={n,g:0,w:0});r.g++;if(W&&p.winners.includes(n))r.w+=1/W})});
+    const top3=Object.values(R).sort((a,b)=>b.w-a.w||b.w/b.g-a.w/a.g||cmpName(a.n,b.n)).slice(0,3);
+    h+=`<div class="sec"><h2>Most wins</h2>${top3.map(r=>`<a class="line" href="#p=${enc(r.n)}"><b>${esc(r.n)}</b><span class="r">${winsShort(r.w,r.g)}</span></a>`).join('')}</div>`;
+  }
+  if(tm.length){const w=tm.filter(p=>p.team==='won').length;h+=`<div class="sec"><h2>As a team</h2><div class="line"><b>${w}–${tm.length-w}</b><span class="r">wins–losses</span></div></div>`}
+  h+=`<div class="sec"><h2>Recent plays</h2><div class="hist">${mine.slice(0,6).map(p=>`<div><span>${esc(fmtDate(p.date))} · ${p.players.length} player${p.players.length>1?'s':''}</span><span class="r">${esc(resultLine(p))}</span></div>`).join('')}</div></div>`;
+  return h+`<a class="btn" href="#log=${enc(name)}">Log this game</a></div>`;
+}
+
+/* ---------- router ---------- */
+function route(){
+  const h=decodeURIComponent(location.hash.slice(1));
+  if(h==='log'||h.startsWith('log='))return['log',h.slice(4)];
+  if(h==='tonight')return['tonight'];
+  if(h.startsWith('p='))return['player',h.slice(2)];
+  if(h.startsWith('g='))return['game',h.slice(2)];
+  if(h==='video'||h==='team')return['rank',h];
+  return['rank','board'];
+}
+let lastRoute='';
+function render(){
+  const app=$('#app');
+  if(!URL_){app.innerHTML=screenSetup();return}
+  if(!ls.get(K.code,'')){app.innerHTML=screenCode();return}
+  const [r,a]=route(),key=r+'|'+(a||'');
+  if(r==='log'&&lastRoute!==key&&(a||!LOG.date)){resetLog(a)}
+  const y=lastRoute===key?scrollY:0;
+  app.innerHTML=r==='log'?screenLog():r==='tonight'?screenTonight():r==='player'?screenPlayer(a):r==='game'?screenGame(a):screenRank(a);
+  document.title=(r==='log'?'Log a game':r==='tonight'?'Tonight’s games':r==='player'||r==='game'?a:'Rankings')+' · Game Night Stats';
+  if(lastRoute!==key)scrollTo(0,0);else scrollTo(0,y);
+  lastRoute=key;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='codeForm')return;e.preventDefault();
+  const v=$('#code').value.trim();if(!v)return;
+  ls.set(K.code,v);codeError='';render();refresh().then(flush);
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.score!=null)LOG.scores[t.dataset.score]=t.value;
+  else if(t.id==='newName'){LOG.newName=t.value;if(LOG.suggest){LOG.suggest=''}}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='game'){const i=libInfo(t.value);LOG.game=i?i.name:t.value.trim();LOG.mode='';LOG.kind='';LOG.err='';render()}
+  else if(t.id==='date'){LOG.date=t.value||today()}
+  else if(t.id==='by'){LOG.by=t.value}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.id==='newName'){e.preventDefault();addName(LOG.newName);render();const n=$('#newName');if(n)n.focus()}
+  if(e.key==='Enter'&&e.target.id==='game'){e.preventDefault();e.target.blur()}
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const act=b.dataset.act,n=b.dataset.n,v=b.dataset.v,id=b.dataset.id;
+  const tog=(arr,x)=>arr.includes(x)?arr.filter(y=>y!==x):arr.concat(x);
+  switch(act){
+    case 'player':LOG.players=tog(LOG.players,n);if(!LOG.players.includes(n))LOG.winners=LOG.winners.filter(x=>x!==n);break;
+    case 'winner':LOG.winners=tog(LOG.winners,n);break;
+    case 'kind':LOG.kind=v;break;
+    case 'mode':LOG.mode=v;break;
+    case 'team':LOG.team=v;break;
+    case 'adding':LOG.adding=true;render();{const x=$('#newName');if(x)x.focus()}return;
+    case 'addName':addName(LOG.newName);break;
+    case 'useSuggest':{const s=LOG.suggest;if(!LOG.players.includes(s))LOG.players.push(s);Object.assign(LOG,{adding:false,newName:'',suggest:''});break}
+    case 'noSuggest':{const nm=LOG.newName;LOG.suggest='\u0000';LOG.newName=nm;addName(nm);break}
+    case 'save':LOG.err='';const err=saveLog();if(err){render();const x=document.querySelector('[data-act=save]');if(x)x.scrollIntoView({block:'center'})}return;
+    case 'setMe':ls.set(K.me,n);break;
+    case 'notMe':ls.del(K.me);break;
+    case 'askDel':confirmDel=id;break;
+    case 'keep':confirmDel=null;break;
+    case 'del':confirmDel=null;queue({action:'delete',id});toast('Deleted.');return;
+    case 'myScore':{
+      const inp=document.querySelector(`[data-myscore="${CSS.escape(id)}"]`),val=inp?inp.value.trim():'';
+      if(val===''||!isFinite(Number(val))){if(inp)inp.focus();toast('Type your score first.');return}
+      queue({action:'score',id,name:ls.get(K.me,''),score:Number(val)});toast('Score added.');return;
+    }
+  }
+  render();
+});
+addEventListener('hashchange',()=>{confirmDel=null;render()});
+addEventListener('online',()=>{offline=false;flush()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){flush();refresh()}});
+
+render();
+loadLib();
+if(URL_&&ls.get(K.code,'')){flush();refresh()}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});let r=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!r){r=true;location.reload()}})}
+</script>
+</body>
+</html>

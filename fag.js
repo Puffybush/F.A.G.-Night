@@ -1,6 +1,8 @@
 /* F.A.G. Night shared helpers: tonight's player count, "pick up where you left off", jump-to-section links. */
 (function(){
  var TK='fag-tonight',LK='fag-last',HOURS=16*3600e3;
+ /* Game night stats: the Google Sheet web app's address. Empty keeps the stats hidden. */
+ var STATS_URL='';
  function get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
  function set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
  var FAG=window.FAG={
@@ -9,7 +11,9 @@
   setTonight:function(n){if(n)set(TK,{n:n,t:Date.now()});else try{localStorage.removeItem(TK)}catch(e){}},
   /* the count, but only the first time a given page sees it, so changes made on that page stick */
   newTonight:function(who){var v=get(TK);if(!v||Date.now()-v.t>=HOURS)return null;var s=get('fag-seen-'+who)||0;if(v.t<=s)return null;set('fag-seen-'+who,v.t);return v.n},
-  last:function(){return get(LK)}
+  last:function(){return get(LK)},
+  /* stats address; a device can override it for testing with localStorage 'fag-stats-url' */
+  statsUrl:function(){var o=null;try{o=localStorage.getItem('fag-stats-url')}catch(e){}return o||STATS_URL}
  };
  var root=document.currentScript&&document.currentScript.getAttribute('data-root');
  if(root==null)return; /* the home page only reads */

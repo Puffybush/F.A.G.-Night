@@ -84,6 +84,9 @@ a.card.has-cov:hover .cov{transform:rotate(0) translateY(-3px);transition:transf
 .g-alcg h3{font:400 34px/.95 "League Gothic",Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em}
 .g-alcg .body{padding-top:12px;color:#161412;font:15.5px/1.5 "Libre Caslon Text",Georgia,serif}
 .g-casebook{background:#f8f7ef;border:1px solid #4f5a2a}
+.g-stats{background:#3A3237;border:2px solid #F15A24}
+.g-stats h3{font:700 26px/1.1 Poppins,sans-serif;color:#FFD54A}
+.g-stats .body{color:#FFE38A}
 .g-casebook .head{background:#2e3420;color:#ecebe0;border-bottom:3px solid #b89a4a}
 .g-casebook h3{font:400 26px/1.05 "IM Fell English SC",Georgia,serif}
 .g-casebook .head::before{content:"ARKHAM HORROR · 2005";display:block;margin-bottom:6px;font:500 11px "IBM Plex Mono",monospace;letter-spacing:.08em;color:#d4b866}
@@ -191,6 +194,7 @@ const GUIDES=[
  {name:'Arkham Horror: The Card Game',st:'alcg',desc:'Investigator guide and team builder.',path:'arkham-lcg/',c:'#5f9e8f',keys:'lcg arkham investigators'},
  {name:'Arkham Horror 2nd edition',st:'casebook',desc:'Casebook: quick reference, rules, investigators, Ancient Ones, the board, and FAQ.',path:'arkham-casebook/',c:'#8e7cc3',keys:'arkham casebook ancient ones'}
 ];
+if(window.FAG&&FAG.statsUrl())GUIDES.splice(1,0,{name:'Game Night Stats',st:'stats',desc:'Log who played and who won, add your score, and see the rankings.',path:'stats/',c:'#F15A24',keys:'stats scores winners rankings leaderboard log played'});
 const SHELF=[["flip-7", 55, 70, "Flip 7"], ["magical-athlete-second-wind", 92, 58, "Magical Athlete + Second Wind"], ["deep-regrets", 52, 76, "Deep Regrets"], ["camp-grizzly-second-edition", 62, 62, "Camp Grizzly: Second Edition"], ["arkham-horror-lovecraft-letter", 56, 72, "Arkham Horror: Lovecraft Letter"], ["quacks-all-in-edition", 60, 60, "Quacks: All-In Edition"], ["sushi-go-party-chef-s-special", 66, 66, "Sushi Go Party! Chef's Special"], ["blood-on-the-clocktower", 65, 78, "Blood on the Clocktower"], ["all-my-children", 63, 58, "All My Children"], ["the-crew-the-quest-for-planet-nine", 50, 70, "The Crew: The Quest for Planet Nine"], ["too-many-bones", 79, 64, "Too Many Bones"], ["kinfire-delve", 52, 74, "Kinfire Delve"]];
 const COVER={"botse": "the-elder-scrolls-betrayal-of-the-second-era", "mc": "marvel-champions-the-card-game", "nemesis": "nemesis", "alcg": "arkham-horror-the-card-game-revised-core-set", "casebook": "arkham-horror-2nd-edition"};
 const $=s=>document.querySelector(s);
