@@ -1151,6 +1151,7 @@ $('#campBox').addEventListener('click',e=>{const c=state.camps[cur];if(!c)return
  const d=e.target.dataset.del;if(d!=null){c.party.splice(+d,1);mark();drawCamp()}
  if(e.target.id==='delCamp'){if(pending){state.camps.splice(cur,1);cur=state.camps.length-1;pending=false;mark();drawCamp()}else{pending=true;e.target.textContent='Tap again to delete';setTimeout(()=>{pending=false;if(e.target.isConnected)e.target.textContent='Delete this campaign'},4000)}}});
 $('#campSel').addEventListener('change',e=>{cur=+e.target.value;drawCamp()});
+if(window.FAG&&FAG.sync)FAG.sync.onChange(keys=>{if(keys.indexOf(LOGK)>=0){try{state=JSON.parse(localStorage.getItem(LOGK))||{camps:[]}}catch(e){state={camps:[]}}if(!state.camps)state.camps=[];if(cur>=state.camps.length||cur<0)cur=state.camps.length-1;if(!$('#campBox').contains(document.activeElement))drawCamp();note('Updated with the group’s latest.')}return true});
 $('#newCamp').addEventListener('click',()=>{state.camps.push(newCamp());cur=state.camps.length-1;mark();drawCamp();location.hash='tracker'});
 $('#toLog').addEventListener('click',()=>{const adv=party.adv.filter(a=>a.r||a.c).map(a=>({p:a.p,n:'',r:a.r,c:a.c,m:false,lines:['Combat',a.l].filter(Boolean).join(', ')}));if(!adv.length){note('Pick at least one race or class first.');return}state.camps.push(newCamp(adv));cur=state.camps.length-1;mark();drawCamp();location.hash='tracker'});
 $('#expCamp').addEventListener('click',async()=>{

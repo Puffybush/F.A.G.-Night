@@ -335,7 +335,7 @@ document.addEventListener('input',e=>{if(e.target.id==='tnName'){tn.name=e.targe
 if(statsOn()){(async()=>{try{const r=await fetch(FAG.statsUrl()+'?action=data&code='+encodeURIComponent(jget(SK.code,'')),{cache:'no-store'});const j=await r.json();if(j.ok){jset(SK.data,{players:j.players||[],info:j.info||[],plays:j.plays||[]});drawTonight()}}catch(e){}})()}
 drawTonight();
 /* send saved progress to another device */
-const SKIP=/^(fag-seen-|fag-last$|fag-tonight$|fag-tonight-names$|fag-stats-data$|fag-stats-queue$)/;
+const SKIP=/^(fag-sync-meta$|fag-seen-|fag-last$|fag-tonight$|fag-tonight-names$|fag-stats-data$|fag-stats-queue$)/;
 const b64u=u=>{let s='';u.forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 async function packAll(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&!SKIP.test(k))o[k]=localStorage.getItem(k)}
  const n=Object.keys(o).length;if(!n)return [null,0];

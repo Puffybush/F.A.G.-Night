@@ -11,6 +11,11 @@
              places (finishing order) "Chris=1; Cale=2"
     Players  everyone who has joined a game night, with the day they were added
     Settings B1 holds the group code
+    Saves    campaign progress shared by everyone: one row per item (a campaign
+             game's session and notes, the Elder Scrolls log, the Nemesis tracker).
+             Long values carry on into the next columns.
+    History  earlier versions kept whenever a save replaced someone else's change,
+             so nothing is lost
 */
 
 var PLAY_HEADER = ['id', 'date', 'game', 'kind', 'mode', 'players', 'winners', 'scores',
@@ -33,6 +38,14 @@ function setup() {
     settings.getRange('A1').setValue('Group code');
     settings.getRange('B1').setNumberFormat('@').setValue('changeme');
   }
+  var saves = ss.getSheetByName('Saves') || ss.insertSheet('Saves');
+  if (saves.getLastRow() === 0) saves.appendRow(['key', 'rev', 'saved at', 'saved by', 'value']);
+  saves.getRange('A:Z').setNumberFormat('@');
+  saves.setFrozenRows(1);
+  var hist = ss.getSheetByName('History') || ss.insertSheet('History');
+  if (hist.getLastRow() === 0) hist.appendRow(['key', 'rev', 'kept at', 'why', 'value']);
+  hist.getRange('A:Z').setNumberFormat('@');
+  hist.setFrozenRows(1);
   var first = ss.getSheetByName('Sheet1');
   if (first && first.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(first);
 }
@@ -56,6 +69,7 @@ function handle_(p) {
   var code = String(settings.getRange('B1').getValue()).trim().toLowerCase();
   if (!code || String(p.code || '').trim().toLowerCase() !== code) return { ok: false, error: 'code' };
   if (p.action === 'data') return read_();
+  if (p.action === 'saves') return saves_();
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -63,6 +77,7 @@ function handle_(p) {
     if (p.action === 'score') return score_(p);
     if (p.action === 'delete') return delete_(p);
     if (p.action === 'addPlayer') return addPlayer_(p);
+    if (p.action === 'save') return save_(p);
   } finally {
     lock.releaseLock();
   }
@@ -189,4 +204,73 @@ function addPlayer_(p) {
   if (known.indexOf(name.toLowerCase()) >= 0) return { ok: true, dup: true };
   psh.appendRow([name, Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd')]);
   return { ok: true };
+}
+
+
+/* ---------- shared saves (campaign progress) ---------- */
+var CHUNK = 45000, MAX_VALUE = 900000, HIST_KEEP = 1500;
+
+function savesSheet_() {
+  var ss = SpreadsheetApp.getActive();
+  return { saves: ss.getSheetByName('Saves'), hist: ss.getSheetByName('History') };
+}
+
+function joinValue_(row) { return row.slice(4).map(text_).join(''); }
+
+function splitValue_(v) {
+  var out = [];
+  for (var i = 0; i < v.length; i += CHUNK) out.push(v.slice(i, i + CHUNK));
+  return out.length ? out : [''];
+}
+
+function saveRows_(sh) {
+  var last = sh.getLastRow(), cols = Math.max(sh.getLastColumn(), 5);
+  return last < 2 ? [] : sh.getRange(2, 1, last - 1, cols).getValues();
+}
+
+function saves_() {
+  var sh = savesSheet_().saves;
+  if (!sh) return { ok: false, error: 'setup' };
+  var out = {};
+  saveRows_(sh).forEach(function (r) {
+    var k = text_(r[0]);
+    if (k) out[k] = { rev: Number(r[1]) || 0, at: text_(r[2]), by: text_(r[3]), v: joinValue_(r) };
+  });
+  return { ok: true, saves: out };
+}
+
+function keep_(hist, key, rev, why, v) {
+  if (!hist) return;
+  var row = [key, String(rev), new Date().toISOString(), why].concat(splitValue_(v));
+  hist.getRange(hist.getLastRow() + 1, 1, 1, row.length).setNumberFormat('@').setValues([row]);
+  var extra = hist.getLastRow() - 1 - HIST_KEEP;
+  if (extra > 0) hist.deleteRows(2, extra);
+}
+
+function save_(p) {
+  var sh = savesSheet_();
+  if (!sh.saves) return { ok: false, error: 'setup' };
+  var by = clean_(p.by || '', 40), items = (p.items || []).slice(0, 200), revs = {};
+  var rows = saveRows_(sh.saves), at = {};
+  rows.forEach(function (r, i) { var k = text_(r[0]); if (k) at[k] = i; });
+  items.forEach(function (it) {
+    var key = String(it.key || '').slice(0, 200), v = String(it.value == null ? '' : it.value);
+    if (!key || v.length > MAX_VALUE) return;
+    if (it.backup) { keep_(sh.hist, key, it.base || 0, 'copy from a device that had its own version', v); return; }
+    var i = at[key], rev = 1;
+    if (i != null) {
+      var old = joinValue_(rows[i]), cur = Number(rows[i][1]) || 0;
+      if (old === v) { revs[key] = cur; return; }
+      if (Number(it.base || 0) !== cur) keep_(sh.hist, key, cur, 'replaced by a change from another device', old);
+      rev = cur + 1;
+      var width = rows[i].length;
+      sh.saves.getRange(i + 2, 1, 1, width).clearContent();
+    }
+    var row = [key, String(rev), new Date().toISOString(), by].concat(splitValue_(v));
+    var r = i != null ? i + 2 : sh.saves.getLastRow() + 1;
+    sh.saves.getRange(r, 1, 1, row.length).setNumberFormat('@').setValues([row]);
+    if (i == null) { at[key] = rows.length; rows.push(row); } else rows[i] = row;
+    revs[key] = rev;
+  });
+  return { ok: true, revs: revs };
 }

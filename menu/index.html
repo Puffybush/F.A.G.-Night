@@ -536,6 +536,8 @@ $('#exp').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(camp
 $('#imp').onclick=()=>$('#impf').click();
 $('#impf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d||typeof d!=='object'||Array.isArray(d))throw 0;camp=d;saveC();drawCamp();$('#campmsg').textContent='Progress imported.'}catch(x){$('#campmsg').textContent='That file isn’t a campaign export. Nothing was changed.'}e.target.value=''};
 
+/* someone else's campaign progress arrived from the group's Sheet */
+if(window.FAG&&FAG.sync)FAG.sync.onChange(keys=>{if(keys.some(k=>k.indexOf('menu-campaigns/')===0)){camp=store.get('menu-campaigns',{})||{};if(view==='camp'&&!$('#camps').contains(document.activeElement))drawCamp()}return true});
 /* ---------- moving around ---------- */
 const V={shelf:drawShelf,find:drawFind,camp:drawCamp};let view='shelf';
 function go(v){view=v;Object.keys(V).forEach(k=>{$('#v-'+k).hidden=k!==v;$('#t-'+k).setAttribute('aria-selected',k===v);$('#t-'+k).tabIndex=k===v?0:-1});V[v]()}
