@@ -1,5 +1,5 @@
 /* Offline cache for F.A.G. Night. build.py fills in VERSION and FILES. */
-const VERSION='974333f16e';
+const VERSION='ba0b34834e';
 const FILES=[
  "./",
  "./img/spines/20s-20-strong-nemesis.jpg",
