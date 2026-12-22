@@ -541,7 +541,9 @@ Object.keys(V).forEach((k,i,a)=>{const t=$('#t-'+k);t.onclick=()=>go(k);t.onkeyd
 addEventListener('scroll',()=>{const b=$('.bar');b.classList.toggle('stuck',b.getBoundingClientRect().top<=0&&scrollY>0)},{passive:true});
 let lastW=innerWidth,rt;addEventListener('resize',()=>{if(innerWidth===lastW)return;lastW=innerWidth;clearTimeout(rt);rt=setTimeout(()=>{if(dlg.open)dlg.close();V[view]()},120)});
 go('shelf');
-Promise.all(Object.values(F).map(([f,w])=>document.fonts.load(`${w} 40px ${f}`).catch(()=>{}))).then(()=>V[view]());
+/* menu/#find (the home screen's Pick a game): open Find a game set to tonight's player count */
+if(location.hash==='#find'){view='find';const n=window.FAG&&FAG.tonight();if(n){on.players.clear();on.players.add(Math.min(n,9)-1)}history.replaceState(null,'',location.pathname+location.search)}
+Promise.all(Object.values(F).map(([f,w])=>document.fonts.load(`${w} 40px ${f}`).catch(()=>{}))).then(()=>go(view));
 </script>
 <script>
 if('serviceWorker' in navigator){navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});let r=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!r){r=true;location.reload()}})}

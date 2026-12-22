@@ -7,20 +7,22 @@
 
   The Sheet stays readable and hand-editable:
     Plays    one row per game: players "Cale, Chris", winners "Chris",
-             scores "Chris=212; Cale=187", team result "won" or "lost"
-    Players  everyone who has played, added automatically
+             scores "Chris=212; Cale=187", team result "won" or "lost",
+             places (finishing order) "Chris=1; Cale=2"
+    Players  everyone who has joined a game night, with the day they were added
     Settings B1 holds the group code
 */
 
 var PLAY_HEADER = ['id', 'date', 'game', 'kind', 'mode', 'players', 'winners', 'scores',
-                   'team result', 'logged by', 'logged at', 'closes at'];
+                   'team result', 'logged by', 'logged at', 'closes at', 'places'];
 var OPEN_HOURS = 24;
 
 function setup() {
   var ss = SpreadsheetApp.getActive();
   var plays = ss.getSheetByName('Plays') || ss.insertSheet('Plays');
   if (plays.getLastRow() === 0) plays.appendRow(PLAY_HEADER);
-  plays.getRange('A:L').setNumberFormat('@');
+  plays.getRange('A:M').setNumberFormat('@');
+  if (!plays.getRange(1, 13).getValue()) plays.getRange(1, 13).setValue('places');
   plays.setFrozenRows(1);
   var players = ss.getSheetByName('Players') || ss.insertSheet('Players');
   if (players.getLastRow() === 0) players.appendRow(['name', 'added']);
@@ -60,6 +62,7 @@ function handle_(p) {
     if (p.action === 'log') return log_(p.play || {});
     if (p.action === 'score') return score_(p);
     if (p.action === 'delete') return delete_(p);
+    if (p.action === 'addPlayer') return addPlayer_(p);
   } finally {
     lock.releaseLock();
   }
@@ -99,13 +102,16 @@ function read_() {
     return {
       id: text_(r[0]), date: text_(r[1]), game: text_(r[2]), kind: text_(r[3]) || 'board',
       mode: text_(r[4]) || 'versus', players: list_(r[5]), winners: list_(r[6]), scores: scores_(r[7]),
-      team: text_(r[8]).toLowerCase(), by: text_(r[9]), at: text_(r[10]), closes: text_(r[11])
+      team: text_(r[8]).toLowerCase(), by: text_(r[9]), at: text_(r[10]), closes: text_(r[11]),
+      places: scores_(r[12])
     };
   });
   var psh = SpreadsheetApp.getActive().getSheetByName('Players');
   var plast = psh.getLastRow();
-  var players = plast < 2 ? [] : psh.getRange(2, 1, plast - 1, 1).getValues().map(function (r) { return text_(r[0]); }).filter(String);
-  return { ok: true, players: players, plays: plays, now: new Date().toISOString() };
+  var rows = plast < 2 ? [] : psh.getRange(2, 1, plast - 1, 2).getValues().filter(function (r) { return text_(r[0]); });
+  var players = rows.map(function (r) { return text_(r[0]); });
+  var info = rows.map(function (r) { return { name: text_(r[0]), added: text_(r[1]) }; });
+  return { ok: true, players: players, info: info, plays: plays, now: new Date().toISOString() };
 }
 
 function clean_(s, max) { return String(s == null ? '' : s).replace(/[,;=\n\r]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 60); }
@@ -123,11 +129,17 @@ function log_(play) {
     var c = clean_(n, 40), v = Number(play.scores[n]);
     if (players.indexOf(c) >= 0 && isFinite(v) && String(play.scores[n]).trim() !== '') sc[c] = v;
   });
+  var pl = {};
+  if (mode === 'versus' && play.places) Object.keys(play.places).forEach(function (n) {
+    var c = clean_(n, 40), v = Number(play.places[n]);
+    if (players.indexOf(c) >= 0 && v >= 1 && v <= players.length && Math.floor(v) === v) pl[c] = v;
+  });
   var now = new Date();
   var date = /^\d{4}-\d{2}-\d{2}$/.test(play.date) ? play.date : Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyy-MM-dd');
   data.sheet.appendRow([id, date, game, play.kind === 'video' ? 'video' : 'board', mode, players.join(', '),
     winners.join(', '), scoreText_(sc), mode === 'team' ? (play.team === 'won' ? 'won' : 'lost') : '',
-    clean_(play.by, 40), now.toISOString(), new Date(now.getTime() + OPEN_HOURS * 3600e3).toISOString()]);
+    clean_(play.by, 40), now.toISOString(), new Date(now.getTime() + OPEN_HOURS * 3600e3).toISOString(), scoreText_(pl)]);
+  if (!data.sheet.getRange(1, 13).getValue()) data.sheet.getRange(1, 13).setValue('places');
   var psh = SpreadsheetApp.getActive().getSheetByName('Players');
   var plast = psh.getLastRow();
   var known = plast < 2 ? [] : psh.getRange(2, 1, plast - 1, 1).getValues().map(function (r) { return text_(r[0]).toLowerCase(); });
@@ -165,5 +177,16 @@ function delete_(p) {
   if (!r) return { ok: true };
   if (!isOpen_(r)) return { ok: false, error: 'closed' };
   r.sheet.deleteRow(r.row);
+  return { ok: true };
+}
+
+function addPlayer_(p) {
+  var name = clean_(p.name, 40);
+  if (!name) return { ok: false, error: 'missing' };
+  var psh = SpreadsheetApp.getActive().getSheetByName('Players');
+  var plast = psh.getLastRow();
+  var known = plast < 2 ? [] : psh.getRange(2, 1, plast - 1, 1).getValues().map(function (r) { return text_(r[0]).toLowerCase(); });
+  if (known.indexOf(name.toLowerCase()) >= 0) return { ok: true, dup: true };
+  psh.appendRow([name, Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd')]);
   return { ok: true };
 }

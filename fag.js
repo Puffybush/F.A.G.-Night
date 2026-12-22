@@ -9,6 +9,9 @@
   /* tonight's player count, or null once it's more than 16 hours old */
   tonight:function(){var v=get(TK);return v&&Date.now()-v.t<HOURS?v.n:null},
   setTonight:function(n){if(n)set(TK,{n:n,t:Date.now()});else try{localStorage.removeItem(TK)}catch(e){}},
+  /* who's here tonight by name (from the home screen's Tonight panel), same 16-hour life as the count */
+  tonightNames:function(){var v=get('fag-tonight-names');return v&&Date.now()-v.t<HOURS&&v.names?v.names:[]},
+  setTonightNames:function(a){if(a&&a.length){set('fag-tonight-names',{names:a,t:Date.now()});FAG.setTonight(a.length)}else{try{localStorage.removeItem('fag-tonight-names')}catch(e){}FAG.setTonight(null)}},
   /* the count, but only the first time a given page sees it, so changes made on that page stick */
   newTonight:function(who){var v=get(TK);if(!v||Date.now()-v.t>=HOURS)return null;var s=get('fag-seen-'+who)||0;if(v.t<=s)return null;set('fag-seen-'+who,v.t);return v.n},
   last:function(){return get(LK)},

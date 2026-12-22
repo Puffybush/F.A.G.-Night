@@ -99,7 +99,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const enc=encodeURIComponent;
 const BACK='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFE38A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 
-let D=ls.get(K.data,{players:[],plays:[]});
+let D=ls.get(K.data,{players:[],info:[],plays:[]});
 let Q=ls.get(K.queue,[]);
 let LIB=[];
 let offline=false, loaded=false, codeError='';
@@ -123,9 +123,9 @@ function isOpen(p){return p.pending||Date.parse(p.closes)>Date.now()}
 
 /* ---------- data ---------- */
 function plays(){
-  let list=(D.plays||[]).map(p=>({...p,scores:{...(p.scores||{})}}));
+  let list=(D.plays||[]).map(p=>({...p,scores:{...(p.scores||{})},places:{...(p.places||{})}}));
   for(const op of Q){
-    if(op.action==='log')list.push({...op.play,scores:{...(op.play.scores||{})},pending:true,at:op.play.at,closes:op.play.closes});
+    if(op.action==='log')list.push({...op.play,scores:{...(op.play.scores||{})},places:{...(op.play.places||{})},pending:true,at:op.play.at,closes:op.play.closes});
     else if(op.action==='score'){const p=list.find(x=>x.id===op.id);if(p)p.scores[op.name]=Number(op.score)}
     else if(op.action==='delete')list=list.filter(x=>x.id!==op.id);
   }
@@ -134,6 +134,7 @@ function plays(){
 function people(list){
   const seen=new Map();
   (D.players||[]).forEach(n=>{if(!seen.has(n.toLowerCase()))seen.set(n.toLowerCase(),n)});
+  Q.forEach(op=>{if(op.action==='addPlayer'&&op.name&&!seen.has(op.name.toLowerCase()))seen.set(op.name.toLowerCase(),op.name)});
   list.forEach(p=>p.players.forEach(n=>{if(!seen.has(n.toLowerCase()))seen.set(n.toLowerCase(),n)}));
   return [...seen.values()];
 }
@@ -168,8 +169,8 @@ function orderNames(names,kind,list,S){
   const latest=[...list].sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')))[0];
   let first=[];
   if(latest){
-    const sc=latest.scores||{},has=Object.keys(sc).length>0,key=n=>n in sc?sc[n]:-1e15;
-    first=latest.players.filter(n=>names.includes(n)).sort((a,b)=>(latest.winners.includes(b)-latest.winners.includes(a))||(has?key(b)-key(a):0)||byRank(a,b));
+    const pl=latest.places||{},hp=Object.keys(pl).length>0,sc=latest.scores||{},has=Object.keys(sc).length>0,key=n=>hp?(n in pl?-pl[n]:-1e15):(n in sc?sc[n]:-1e15);
+    first=latest.players.filter(n=>names.includes(n)).sort((a,b)=>(latest.winners.includes(b)-latest.winners.includes(a))||(hp||has?key(b)-key(a):0)||byRank(a,b));
   }
   return first.concat(names.filter(n=>!first.includes(n)).sort(byRank));
 }
@@ -193,7 +194,7 @@ async function refresh(){
   if(!URL_||!ls.get(K.code,''))return render();
   try{
     const res=await getData();offline=false;
-    if(res.ok){D={players:res.players||[],plays:res.plays||[]};ls.set(K.data,D);loaded=true}
+    if(res.ok){D={players:res.players||[],info:res.info||[],plays:res.plays||[]};ls.set(K.data,D);loaded=true}
     else if(res.error==='code'){ls.del(K.code);codeError='That code didn’t work. Check with the group and try again.'}
   }catch(e){offline=true}
   render();
@@ -210,7 +211,7 @@ async function flush(){
       if(res.error==='code'){ls.del(K.code);codeError='That code didn’t work. Check with the group and try again.';break}
       if(!res.ok){
         if(res.error==='closed')toast('That game is locked now, so the change didn’t go through.');
-        else if(res.error!=='gone')toast('Something didn’t save. Try that again.');
+        else if(res.error!=='gone'&&res.error!=='action')toast('Something didn’t save. Try that again.');
       }
       Q.shift();ls.set(K.queue,Q);changed=true;
     }
@@ -270,12 +271,14 @@ ${B.unranked.length?`<div class="sec"><h2 style="font-size:17px">Not ranked yet<
   const open=list.filter(isOpen).length;
   return hdr('Rankings')+`<div class="wrap"><nav class="tabs" aria-label="Which record">${tabs}</nav>${body}
 <a class="line" href="#games"><b>Leaderboards for each game</b><span class="r" aria-hidden="true">›</span></a>
+<a class="line" href="#players"><b>Our players</b><span class="r" aria-hidden="true">›</span></a>
 <a class="btn" href="#log">Log a game</a>
 <a class="center" href="#tonight" style="font-weight:600">${open?`Tonight’s games (${open}) · add your score`:'Recent games'}</a></div>`;
 }
 
 function resetLog(game){
-  Object.assign(LOG,{game:game||'',date:today(),players:[],winners:[],scores:{},team:'',mode:'',kind:'',adding:false,newName:'',suggest:'',by:ls.get(K.me,''),err:''});
+  const here=(window.FAG&&FAG.tonightNames?FAG.tonightNames():[]).slice();
+  Object.assign(LOG,{game:game||'',date:today(),players:here,winners:[],scores:{},places:[],team:'',mode:'',kind:'',adding:false,newName:'',suggest:'',by:ls.get(K.me,''),err:''});
 }
 function logKind(){const i=libInfo(LOG.game);if(i)return i.video?'video':'board';const p=lastPlayOf(LOG.game,plays());return LOG.kind||(p&&p.kind)||''}
 function logModeFixed(){const i=libInfo(LOG.game);if(!i)return '';if(i.coop&&!i.comp)return 'team';if(i.comp&&!i.coop)return 'versus';return ''}
@@ -310,7 +313,9 @@ ${LOG.suggest?`<div class="bar"><span>Did you mean <b>${esc(LOG.suggest)}</b>?</
     h+=`<div class="sec"><h2>Who won?</h2><span class="small mute">Tap more than one for a tie.</span>
 ${sel.length?`<div class="chips">${sel.map(n=>chip(n,LOG.winners.includes(n),'win','winner')).join('')}</div>`:'<span class="small mute">Pick who played first.</span>'}</div>
 <div class="sec"><h2>Scores <small>(optional)</small></h2><p class="note" style="margin:0">Type them all here, or leave them blank and let each player add their own from their phone until tomorrow night.</p>
-${sel.map(n=>`<label class="srow"><span style="font-weight:600">${esc(n)}</span><input class="field" inputmode="decimal" data-score="${esc(n)}" placeholder="Score" value="${esc(LOG.scores[n]??'')}"></label>`).join('')}</div>`;
+${sel.map(n=>`<label class="srow"><span style="font-weight:600">${esc(n)}</span><input class="field" inputmode="decimal" data-score="${esc(n)}" placeholder="Score" value="${esc(LOG.scores[n]??'')}"></label>`).join('')}</div>
+<div class="sec"><h2>Finishing order <small>(optional)</small></h2><p class="note" style="margin:0">For games with 1st, 2nd, and last place: tap players in the order they finished. 1st place counts as the winner.</p>
+${sel.length?`<div class="chips">${sel.map(n=>{const i=LOG.places.indexOf(n);return `<button type="button" class="chip" aria-pressed="${i>=0}" data-act="place" data-n="${esc(n)}">${i>=0?esc(ord(i+1))+' · ':''}${esc(n)}</button>`}).join('')}</div>${LOG.places.length?'<button type="button" class="linkbtn" style="align-self:flex-start" data-act="clearPlaces">Clear the order</button>':''}`:'<span class="small mute">Pick who played first.</span>'}</div>`;
   }
   const names2=people(list);
   h+=`<label class="small mute" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">Logged by <select class="field" id="by" style="width:auto;height:44px"><option value="">Choose</option>${names2.concat(LOG.players.filter(n=>!names2.includes(n))).sort(cmpName).map(n=>`<option ${n===LOG.by?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
@@ -345,13 +350,15 @@ function saveLog(){
   if(!mode)return LOG.err='Choose whether you played as a team or against each other.';
   if(!LOG.players.length)return LOG.err='Tap everyone who played.';
   if(mode==='team'&&!LOG.team)return LOG.err='Tap whether the team won or lost.';
+  const order=mode==='versus'?LOG.places.filter(n=>LOG.players.includes(n)):[];
+  if(order.length)LOG.winners=[order[0]];
   if(mode==='versus'&&!LOG.winners.some(n=>LOG.players.includes(n)))return LOG.err='Tap who won.';
   const info=libInfo(game),prev=lastPlayOf(game,list),name=info?info.name:prev?prev.game:game;
   const scores={};
   if(mode==='versus')for(const n of LOG.players){const v=String(LOG.scores[n]??'').trim();if(v!==''&&isFinite(Number(v)))scores[n]=Number(v)}
   const now=Date.now();
   const play={id:newId(),date:LOG.date||today(),game:name,kind:kind||'board',mode,players:[...LOG.players],
-    winners:mode==='team'?[]:LOG.winners.filter(n=>LOG.players.includes(n)),scores,team:mode==='team'?LOG.team:'',by:LOG.by,
+    winners:mode==='team'?[]:LOG.winners.filter(n=>LOG.players.includes(n)),scores,places:Object.fromEntries(order.map((n,i)=>[n,i+1])),team:mode==='team'?LOG.team:'',by:LOG.by,
     at:new Date(now).toISOString(),closes:new Date(now+864e5).toISOString()};
   if(LOG.by)ls.set(K.me,ls.get(K.me,'')||LOG.by);
   resetLog();
@@ -385,10 +392,10 @@ function screenTonight(){
     if(p.mode==='team'){
       h+=`<span class="small mute">Played: ${esc(andList(p.players))}</span>`;
     }else{
-      const sorted=[...p.players].sort((a,b)=>((b in p.scores)-(a in p.scores))||((p.scores[b]??0)-(p.scores[a]??0))||cmpName(a,b));
+      const pl=p.places||{},sorted=[...p.players].sort((a,b)=>((b in pl)-(a in pl))||((pl[a]??0)-(pl[b]??0))||((b in p.scores)-(a in p.scores))||((p.scores[b]??0)-(p.scores[a]??0))||cmpName(a,b));
       h+=`<div class="sec" style="gap:6px">${sorted.map(n=>{
         if(n===me&&!(n in p.scores))return `<label class="srow me"><span style="font-weight:700">${esc(n)} (you)</span><input class="field" inputmode="decimal" data-myscore="${esc(p.id)}" placeholder="Your score"></label>`;
-        return `<div class="srow"><span>${esc(n)}${p.winners.includes(n)?' <span class="tiny mute">· won</span>':''}</span><span class="v ${n in p.scores?'':'mute'}" style="${n in p.scores?'font-weight:700':''}">${n in p.scores?esc(fmtN(p.scores[n])):'Not added yet'}</span></div>`}).join('')}</div>`;
+        return `<div class="srow"><span>${n in pl?`<b>${esc(ord(pl[n]))}</b> `:''}${esc(n)}${p.winners.includes(n)?' <span class="tiny mute">· won</span>':''}</span><span class="v ${n in p.scores?'':'mute'}" style="${n in p.scores?'font-weight:700':''}">${n in p.scores?esc(fmtN(p.scores[n])):'Not added yet'}</span></div>`}).join('')}</div>`;
       if(me&&p.players.includes(me)&&!(me in p.scores))h+=`<button type="button" class="btn sm" data-act="myScore" data-id="${esc(p.id)}">Add my score</button>`;
       if(!p.pending)h+=`<span class="tiny mute">Scores can be added until ${esc(fmtTime(p.closes))} ${new Date(Date.parse(p.closes)).toDateString()===new Date().toDateString()?'today':'tomorrow'}, then this game locks.</span>`;
     }
@@ -402,13 +409,15 @@ function screenTonight(){
 function placeOf(p,n){
   if(p.mode==='team')return p.team==='won'?['Team won',true]:['Team lost',false];
   if(p.winners.includes(n))return [p.winners.length>1?'Tied for the win':'Won',true];
+  const pl=p.places||{};if(n in pl)return [`${ord(pl[n])} of ${p.players.length}`,false];
   const sc=p.scores||{};
   if(n in sc){const s=sc[n],better=p.players.filter(x=>x in sc&&sc[x]>s).length;return [`${ord(better+1)} of ${p.players.length}`,false]}
   return ['Lost',false];
 }
 function screenPlayer(name){
   const list=plays(),S=compute(list),mine=list.filter(p=>p.players.includes(name));
-  let h=hdr(name,'#')+`<div class="wrap">`;
+  const me=roster().find(r=>r.name.toLowerCase()===name.toLowerCase());
+  let h=hdr(name,'#players',me&&me.first?`With us since ${monthYear(me.first)} · ${me.nights} game night${me.nights===1?'':'s'}`:'')+`<div class="wrap">`;
   if(!mine.length)return h+`<p class="note">No games logged for ${esc(name)} yet.</p></div>`;
   for(const k of ['board','video']){
     const r=S[k].rows[name];if(!r)continue;
@@ -427,7 +436,7 @@ ${best.map(b=>`<a class="line" href="#g=${enc(b.game)}"><b>${esc(b.game)}</b><sp
 }
 function gameBoard(mine){
   const R={};
-  mine.forEach(p=>{const N=p.players.length,W=p.winners.length;p.players.forEach(n=>{const r=R[n]||(R[n]={name:n,games:0,wins:0,exp:0});r.games++;r.exp+=1/N;if(W&&p.winners.includes(n))r.wins+=1/W})});
+  mine.forEach(p=>{const N=p.players.length,W=p.winners.length,pl=p.places||{};p.players.forEach(n=>{const r=R[n]||(R[n]={name:n,games:0,wins:0,exp:0,pn:0,ps:0});r.games++;r.exp+=1/N;if(W&&p.winners.includes(n))r.wins+=1/W;if(n in pl){r.pn++;r.ps+=pl[n]}})});
   const rows=Object.values(R);rows.forEach(r=>r.fair=(r.wins+PRIOR)/(r.exp+PRIOR));
   return rows.sort((a,b)=>b.fair-a.fair||b.games-a.games||cmpName(a.name,b.name));
 }
@@ -442,7 +451,7 @@ function screenGame(game){
   const vs=mine.filter(p=>p.mode!=='team'),tm=mine.filter(p=>p.mode==='team');
   if(vs.length){
     const rows=gameBoard(vs);
-    h+=`<div class="sec"><h2>Leaderboard</h2>${rows.map((r,i)=>`<a class="rank" href="#p=${enc(r.name)}"><span class="n">${i+1}</span><span class="nm"><b>${esc(r.name)}</b><span class="tiny mute">${wins(r.wins,r.games)}</span></span><span class="sc">${r.fair.toFixed(2)}</span></a>`).join('')}
+    h+=`<div class="sec"><h2>Leaderboard</h2>${rows.map((r,i)=>`<a class="rank" href="#p=${enc(r.name)}"><span class="n">${i+1}</span><span class="nm"><b>${esc(r.name)}</b><span class="tiny mute">${wins(r.wins,r.games)}${r.pn?` · average finish ${(r.ps/r.pn).toFixed(1)}`:''}</span></span><span class="sc">${r.fair.toFixed(2)}</span></a>`).join('')}
 <p class="tiny mute" style="margin:0">Fair score, the same as the main rankings, for this game only.</p></div>`;
     let best=null;vs.forEach(p=>Object.entries(p.scores||{}).forEach(([n,v])=>{if(!best||v>best.v)best={n,v,d:p.date}}));
     if(best)h+=`<div class="sec"><h2>High score</h2><a class="line" href="#p=${enc(best.n)}"><b>${esc(fmtN(best.v))} · ${esc(best.n)}</b><span class="r">${esc(fmtDate(best.d))}</span></a></div>`;
@@ -465,6 +474,28 @@ function screenPack(pack,sub){
   return hdr(name,'#games',total?`${total} game${total>1?'s':''} logged`:'')+`<div class="wrap"><p class="note">Each game in the pack has its own leaderboard.</p>
 <div class="sec">${rows.map(r=>`<a class="line" href="#g=${enc(r.name)}"><span><b>${esc(r.name)}</b><br><span class="tiny mute">${r.n?`Played ${r.n} time${r.n>1?'s':''}`:''}</span></span><span class="r small">${esc(r.note)}</span></a>`).join('')}</div>
 <a class="btn" href="#log=${enc(name)}">Log a game from this pack</a></div>`;
+}
+const ACTIVE_DAYS=183;
+function roster(){
+  const list=plays(),M=new Map();
+  const get=n=>{const k=n.toLowerCase();if(!M.has(k))M.set(k,{name:n,first:'',last:'',nights:new Set(),games:0});return M.get(k)};
+  people(list).forEach(get);
+  (D.info||[]).forEach(i=>{if(!i.name)return;const r=get(i.name);if(i.added&&(!r.first||i.added<r.first))r.first=i.added;if(i.added&&i.added>r.last)r.last=i.added});
+  Q.forEach(op=>{if(op.action==='addPlayer'&&op.name){const r=get(op.name),d=op.date||today();if(!r.first||d<r.first)r.first=d;if(d>r.last)r.last=d}});
+  list.forEach(p=>p.players.forEach(n=>{const r=get(n);r.games++;r.nights.add(p.date);if(!r.first||p.date<r.first)r.first=p.date;if(p.date>r.last)r.last=p.date}));
+  const cut=new Date(Date.now()-ACTIVE_DAYS*864e5),cs=cut.getFullYear()+'-'+String(cut.getMonth()+1).padStart(2,'0')+'-'+String(cut.getDate()).padStart(2,'0');
+  return [...M.values()].map(r=>({...r,nights:r.nights.size,active:!r.last||r.last>=cs}));
+}
+function monthYear(d){const m=/^(\d{4})-(\d{2})/.exec(d||'');return m?MON[+m[2]-1]+' '+m[1]:''}
+function screenPlayers(){
+  const all=roster().sort((a,b)=>String(b.last).localeCompare(String(a.last))||cmpName(a.name,b.name));
+  const act=all.filter(r=>r.active),old=all.filter(r=>!r.active);
+  const row=r=>`<a class="line" href="#p=${enc(r.name)}"><span><b>${esc(r.name)}</b><br><span class="tiny mute">${r.first?'Since '+esc(monthYear(r.first))+' · ':''}${r.nights} game night${r.nights===1?'':'s'}${r.last?' · last '+esc(fmtDate(r.last)):''}</span></span><span class="r" aria-hidden="true">›</span></a>`;
+  return hdr('Our players','#',`${all.length} ${all.length===1?'person has':'people have'} joined us`)+`<div class="wrap">
+${!all.length?'<p class="note">Nobody yet. Everyone you add on the home screen or log in a game shows up here, for good.</p>':''}
+${act.length?`<div class="sec"><h2>Lately</h2>${act.map(row).join('')}</div>`:''}
+${old.length?`<div class="sec"><h2>Everyone who’s joined us</h2><p class="note" style="margin:0">Not seen in the last 6 months. Still part of the history.</p>${old.map(row).join('')}</div>`:''}
+</div>`;
 }
 let gamesQ='';
 function screenGames(){
@@ -491,6 +522,7 @@ function route(){
   if(h==='log'||h.startsWith('log='))return['log',h.slice(4)];
   if(h==='tonight')return['tonight'];
   if(h==='games')return['games'];
+  if(h==='players')return['players'];
   if(h.startsWith('p='))return['player',h.slice(2)];
   if(h.startsWith('g='))return['game',h.slice(2)];
   if(h==='video'||h==='team')return['rank',h];
@@ -504,8 +536,8 @@ function render(){
   const [r,a]=route(),key=r+'|'+(a||'');
   if(r==='log'&&lastRoute!==key)resetLog(a);
   const y=lastRoute===key?scrollY:0;
-  app.innerHTML=r==='log'?screenLog():r==='tonight'?screenTonight():r==='player'?screenPlayer(a):r==='game'?screenGame(a):r==='games'?screenGames():screenRank(a);
-  document.title=(r==='log'?'Log a game':r==='tonight'?'Tonight’s games':r==='games'?'Game leaderboards':r==='player'||r==='game'?a:'Rankings')+' · Game Night Stats';
+  app.innerHTML=r==='log'?screenLog():r==='tonight'?screenTonight():r==='player'?screenPlayer(a):r==='game'?screenGame(a):r==='games'?screenGames():r==='players'?screenPlayers():screenRank(a);
+  document.title=(r==='log'?'Log a game':r==='tonight'?'Tonight’s games':r==='games'?'Game leaderboards':r==='players'?'Our players':r==='player'||r==='game'?a:'Rankings')+' · Game Night Stats';
   if(lastRoute!==key)scrollTo(0,0);else scrollTo(0,y);
   lastRoute=key;
 }
@@ -537,8 +569,10 @@ document.addEventListener('click',e=>{
   const act=b.dataset.act,n=b.dataset.n,v=b.dataset.v,id=b.dataset.id;
   const tog=(arr,x)=>arr.includes(x)?arr.filter(y=>y!==x):arr.concat(x);
   switch(act){
-    case 'player':LOG.players=tog(LOG.players,n);if(!LOG.players.includes(n))LOG.winners=LOG.winners.filter(x=>x!==n);break;
+    case 'player':LOG.players=tog(LOG.players,n);if(!LOG.players.includes(n)){LOG.winners=LOG.winners.filter(x=>x!==n);LOG.places=LOG.places.filter(x=>x!==n)}break;
     case 'winner':LOG.winners=tog(LOG.winners,n);break;
+    case 'place':LOG.places=LOG.places.includes(n)?LOG.places.filter(x=>x!==n):LOG.places.concat(n);if(LOG.places.length)LOG.winners=[LOG.places[0]];break;
+    case 'clearPlaces':LOG.places=[];break;
     case 'kind':LOG.kind=v;break;
     case 'pickSub':LOG.game=n;LOG.mode='';LOG.kind='';LOG.err='';break;
     case 'mode':LOG.mode=v;break;
