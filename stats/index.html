@@ -85,7 +85,7 @@ h2 small{font:600 16px 'Source Sans 3',sans-serif;color:var(--mute)}
 </style>
 </head>
 <body>
-<nav class="fag-bar" aria-label="App"><a href="../">‹ All guides</a></nav><script src="../fag.js" data-root=".."></script>
+<nav class="fag-bar" aria-label="App"><a href="../">‹ All guides</a></nav><script src="../fag.js" data-root=".."></script><script src="../packs.js"></script>
 <main id="app" aria-live="polite"></main>
 <div id="toast" class="toast" role="status" hidden></div>
 <script>
@@ -173,6 +173,10 @@ function orderNames(names,kind,list,S){
   }
   return first.concat(names.filter(n=>!first.includes(n)).sort(byRank));
 }
+const PACKS=window.FAG_PACKS||{};
+const PACK_OF={};Object.entries(PACKS).forEach(([p,gs])=>gs.forEach(g=>{PACK_OF[g.name.toLowerCase()]=p}));
+function packOf(game){return PACK_OF[String(game||'').toLowerCase()]||''}
+function packGames(pack){const k=Object.keys(PACKS).find(p=>p.toLowerCase()===String(pack||'').toLowerCase());return k?PACKS[k]:null}
 function libInfo(name){const n=String(name||'').trim().toLowerCase();return LIB.find(g=>g.name.toLowerCase()===n)||null}
 function lastPlayOf(game,list){const n=game.toLowerCase();return [...list].filter(p=>p.game.toLowerCase()===n).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')))[0]||null}
 
@@ -225,6 +229,8 @@ async function loadLib(){
       if(c==='"'||c==="'"){s=true;q=c}else if(c==='[')d++;else if(c===']'&&--d===0){j=[j,k+1];break}
     }
     LIB=JSON.parse(t.slice(j[0],j[1])).map(g=>({name:g.name,video:!!g.platform,coop:!!g.coop,comp:!!g.comp}));
+    for(const g of [...LIB]){const sub=packGames(g.name);if(!sub)continue;g.games=sub.map(x=>x.name);
+      sub.forEach(x=>LIB.push({name:x.name,video:g.video,coop:!!x.team,comp:!x.team,pack:g.name}))}
     if(location.hash.startsWith('#log'))render();
   }catch(e){}
 }
@@ -263,6 +269,7 @@ ${B.unranked.length?`<div class="sec"><h2 style="font-size:17px">Not ranked yet<
   }
   const open=list.filter(isOpen).length;
   return hdr('Rankings')+`<div class="wrap"><nav class="tabs" aria-label="Which record">${tabs}</nav>${body}
+<a class="line" href="#games"><b>Leaderboards for each game</b><span class="r" aria-hidden="true">›</span></a>
 <a class="btn" href="#log">Log a game</a>
 <a class="center" href="#tonight" style="font-weight:600">${open?`Tonight’s games (${open}) · add your score`:'Recent games'}</a></div>`;
 }
@@ -283,10 +290,12 @@ function screenLog(){
   let h=hdr('Log a game','#')+`<div class="wrap">
 <div class="sec"><h2>Game</h2>
 <input class="field" id="game" list="gameList" placeholder="Start typing a game" value="${esc(LOG.game)}" autocomplete="off">
-<datalist id="gameList">${opts.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>
-${LOG.game?`<div class="chips">${info||logKind()?`<span class="pill">${kind==='video'?'Video game':'Board game'}</span>`:''}${mode?`<span class="pill">${mode==='team'?'Co-op':'Counts for rankings'}</span>`:''}</div>`:''}
+<datalist id="gameList">${opts.map(o=>{const p=packOf(o);return `<option value="${esc(o)}"${p?` label="${esc(p)}"`:''}>`}).join('')}</datalist>
+${info&&info.games?`<div class="sec"><span class="small mute">Which game from the pack?</span><div class="chips">${info.games.map(n=>chip(n,false,'','pickSub')).join('')}</div></div>`:''}
+${info&&info.pack?`<span class="tiny mute">Part of ${esc(info.pack)}</span>`:''}
+${LOG.game&&!(info&&info.games)?`<div class="chips">${info||logKind()?`<span class="pill">${kind==='video'?'Video game':'Board game'}</span>`:''}${mode?`<span class="pill">${mode==='team'?'Co-op':'Counts for rankings'}</span>`:''}</div>`:''}
 ${LOG.game&&!info&&!lastPlayOf(LOG.game,list)?`<div class="sec"><span class="small mute">Board game or video game?</span><div class="chips">${chip('Board game',LOG.kind==='board','','kind" data-v="board')}${chip('Video game',LOG.kind==='video','','kind" data-v="video')}</div></div>`:''}
-${LOG.game&&!logModeFixed()?`<div class="sec"><span class="small mute">Played as a team or against each other?</span><div class="chips">${chip('Against each other',LOG.mode==='versus','','mode" data-v="versus')}${chip('As a team',LOG.mode==='team','','mode" data-v="team')}</div></div>`:''}
+${LOG.game&&!logModeFixed()&&!(info&&info.games)?`<div class="sec"><span class="small mute">Played as a team or against each other?</span><div class="chips">${chip('Against each other',LOG.mode==='versus','','mode" data-v="versus')}${chip('As a team',LOG.mode==='team','','mode" data-v="team')}</div></div>`:''}
 <label class="small mute" style="display:flex;align-items:center;gap:10px">Date <input class="field" type="date" id="date" value="${esc(LOG.date)}" style="width:auto;height:44px"></label>
 </div>
 <div class="sec"><h2>Who played?</h2>
@@ -331,6 +340,7 @@ function saveLog(){
   const list=plays(),mode=logMode(),kind=logKind();
   const game=LOG.game.trim();
   if(!game)return LOG.err='Pick the game first.';
+  {const i=libInfo(game);if(i&&i.games)return LOG.err='Pick which game from the pack you played.'}
   if(!libInfo(game)&&!lastPlayOf(game,list)&&!LOG.kind)return LOG.err='Choose board game or video game.';
   if(!mode)return LOG.err='Choose whether you played as a team or against each other.';
   if(!LOG.players.length)return LOG.err='Tap everyone who played.';
@@ -415,20 +425,64 @@ ${best.map(b=>`<a class="line" href="#g=${enc(b.game)}"><b>${esc(b.game)}</b><sp
   h+=`<div class="sec"><h2>Recent games</h2><div class="hist">${recent.map(p=>{const [t,w]=placeOf(p,name);return `<a href="#g=${enc(p.game)}"><span><b>${esc(p.game)}</b> · ${esc(fmtDate(p.date))}</span><span class="r ${w?'won':''}">${esc(t)}</span></a>`}).join('')}</div></div>`;
   return h+'</div>';
 }
+function gameBoard(mine){
+  const R={};
+  mine.forEach(p=>{const N=p.players.length,W=p.winners.length;p.players.forEach(n=>{const r=R[n]||(R[n]={name:n,games:0,wins:0,exp:0});r.games++;r.exp+=1/N;if(W&&p.winners.includes(n))r.wins+=1/W})});
+  const rows=Object.values(R);rows.forEach(r=>r.fair=(r.wins+PRIOR)/(r.exp+PRIOR));
+  return rows.sort((a,b)=>b.fair-a.fair||b.games-a.games||cmpName(a.name,b.name));
+}
 function screenGame(game){
+  const sub=packGames(game);if(sub)return screenPack(game,sub);
   const list=plays(),g=game.toLowerCase(),mine=list.filter(p=>p.game.toLowerCase()===g).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.at||'').localeCompare(String(a.at||'')));
-  const info=libInfo(game),name=info?info.name:mine[0]?mine[0].game:game;
-  let h=hdr(name,'#',mine.length?`Played ${mine.length} time${mine.length>1?'s':''} · last on ${fmtDate(mine[0].date)}`:'')+`<div class="wrap">`;
+  const info=libInfo(game),name=info?info.name:mine[0]?mine[0].game:game,pack=packOf(name);
+  const sub2=mine.length?`Played ${mine.length} time${mine.length>1?'s':''} · last on ${fmtDate(mine[0].date)}`:(pack?'Part of '+pack:'');
+  let h=hdr(name,pack?'#g='+enc(pack):'#games',sub2)+`<div class="wrap">`;
+  if(pack&&mine.length)h+=`<a class="tiny" href="#g=${enc(pack)}">Part of ${esc(pack)}</a>`;
   if(!mine.length)return h+`<p class="note">Not logged yet.</p><a class="btn" href="#log=${enc(name)}">Log this game</a></div>`;
   const vs=mine.filter(p=>p.mode!=='team'),tm=mine.filter(p=>p.mode==='team');
   if(vs.length){
-    const R={};vs.forEach(p=>{const W=p.winners.length;p.players.forEach(n=>{const r=R[n]||(R[n]={n,g:0,w:0});r.g++;if(W&&p.winners.includes(n))r.w+=1/W})});
-    const top3=Object.values(R).sort((a,b)=>b.w-a.w||b.w/b.g-a.w/a.g||cmpName(a.n,b.n)).slice(0,3);
-    h+=`<div class="sec"><h2>Most wins</h2>${top3.map(r=>`<a class="line" href="#p=${enc(r.n)}"><b>${esc(r.n)}</b><span class="r">${winsShort(r.w,r.g)}</span></a>`).join('')}</div>`;
+    const rows=gameBoard(vs);
+    h+=`<div class="sec"><h2>Leaderboard</h2>${rows.map((r,i)=>`<a class="rank" href="#p=${enc(r.name)}"><span class="n">${i+1}</span><span class="nm"><b>${esc(r.name)}</b><span class="tiny mute">${wins(r.wins,r.games)}</span></span><span class="sc">${r.fair.toFixed(2)}</span></a>`).join('')}
+<p class="tiny mute" style="margin:0">Fair score, the same as the main rankings, for this game only.</p></div>`;
+    let best=null;vs.forEach(p=>Object.entries(p.scores||{}).forEach(([n,v])=>{if(!best||v>best.v)best={n,v,d:p.date}}));
+    if(best)h+=`<div class="sec"><h2>High score</h2><a class="line" href="#p=${enc(best.n)}"><b>${esc(fmtN(best.v))} · ${esc(best.n)}</b><span class="r">${esc(fmtDate(best.d))}</span></a></div>`;
   }
-  if(tm.length){const w=tm.filter(p=>p.team==='won').length;h+=`<div class="sec"><h2>As a team</h2><div class="line"><b>${w}–${tm.length-w}</b><span class="r">wins–losses</span></div></div>`}
+  if(tm.length){
+    const w=tm.filter(p=>p.team==='won').length,P={};
+    tm.forEach(p=>p.players.forEach(n=>{const r=P[n]||(P[n]={n,g:0,w:0});r.g++;if(p.team==='won')r.w++}));
+    const rows=Object.values(P).sort((a,b)=>b.w-a.w||b.w/b.g-a.w/a.g||cmpName(a.n,b.n));
+    h+=`<div class="sec"><h2>As a team</h2><div class="tiles two"><div class="tile"><b>${w}–${tm.length-w}</b><span>Team wins–losses</span></div><div class="tile"><b>${Math.round(100*w/tm.length)}%</b><span>Team win rate</span></div></div>
+${rows.map(r=>`<a class="line" href="#p=${enc(r.n)}"><b>${esc(r.n)}</b><span class="r">${r.w} win${r.w===1?'':'s'} in ${r.g}</span></a>`).join('')}</div>`;
+  }
   h+=`<div class="sec"><h2>Recent plays</h2><div class="hist">${mine.slice(0,6).map(p=>`<div><span>${esc(fmtDate(p.date))} · ${p.players.length} player${p.players.length>1?'s':''}</span><span class="r">${esc(resultLine(p))}</span></div>`).join('')}</div></div>`;
   return h+`<a class="btn" href="#log=${enc(name)}">Log this game</a></div>`;
+}
+function screenPack(pack,sub){
+  const list=plays(),name=Object.keys(PACKS).find(p=>p.toLowerCase()===pack.toLowerCase())||pack;
+  const rows=sub.map(x=>{const mine=list.filter(p=>p.game.toLowerCase()===x.name.toLowerCase());const vs=mine.filter(p=>p.mode!=='team');const top=vs.length?gameBoard(vs)[0]:null;const tw=mine.filter(p=>p.mode==='team'&&p.team==='won').length;
+    return {name:x.name,n:mine.length,note:!mine.length?'Not logged yet':top?`Leader: ${top.name}`:`Team ${tw}–${mine.length-tw}`}});
+  const total=rows.reduce((a,r)=>a+r.n,0);
+  return hdr(name,'#games',total?`${total} game${total>1?'s':''} logged`:'')+`<div class="wrap"><p class="note">Each game in the pack has its own leaderboard.</p>
+<div class="sec">${rows.map(r=>`<a class="line" href="#g=${enc(r.name)}"><span><b>${esc(r.name)}</b><br><span class="tiny mute">${r.n?`Played ${r.n} time${r.n>1?'s':''}`:''}</span></span><span class="r small">${esc(r.note)}</span></a>`).join('')}</div>
+<a class="btn" href="#log=${enc(name)}">Log a game from this pack</a></div>`;
+}
+let gamesQ='';
+function screenGames(){
+  const list=plays(),q=gamesQ.trim().toLowerCase();
+  const by={};list.forEach(p=>{const k=p.game;const r=by[k]||(by[k]={name:k,n:0,last:''});r.n++;if(p.date>r.last)r.last=p.date});
+  const groups={},solo=[];
+  Object.values(by).forEach(g=>{const p=packOf(g.name);if(p)(groups[p]||(groups[p]=[])).push(g);else solo.push(g)});
+  const match=t=>!q||t.toLowerCase().includes(q);
+  const item=g=>`<a class="line" href="#g=${enc(g.name)}"><span><b>${esc(g.name)}</b><br><span class="tiny mute">Played ${g.n} time${g.n>1?'s':''} · last on ${esc(fmtDate(g.last))}</span></span><span class="r" aria-hidden="true">›</span></a>`;
+  const blocks=[];
+  solo.forEach(g=>{if(match(g.name))blocks.push({key:g.name,html:item(g)})});
+  Object.entries(groups).forEach(([p,gs])=>{const hit=match(p)?gs:gs.filter(g=>match(g.name));if(!hit.length)return;
+    blocks.push({key:p,html:`<div class="card" style="gap:8px"><a class="ttl" href="#g=${enc(p)}" style="font-size:18px">${esc(p)}</a>${hit.sort((a,b)=>b.n-a.n).map(item).join('')}</div>`})});
+  blocks.sort((a,b)=>cmpName(a.key.replace(/^The /,''),b.key.replace(/^The /,'')));
+  return hdr('Game leaderboards','#')+`<div class="wrap">
+<input class="field" id="gamesQ" type="search" placeholder="Search games, like Quiplash 3" value="${esc(gamesQ)}" autocomplete="off" aria-label="Search games">
+${!Object.keys(by).length?'<p class="note">No games logged yet.</p>':blocks.length?`<div class="sec">${blocks.map(b=>b.html).join('')}</div>`:'<p class="note">No logged games match that.</p>'}
+</div>`;
 }
 
 /* ---------- router ---------- */
@@ -436,6 +490,7 @@ function route(){
   const h=decodeURIComponent(location.hash.slice(1));
   if(h==='log'||h.startsWith('log='))return['log',h.slice(4)];
   if(h==='tonight')return['tonight'];
+  if(h==='games')return['games'];
   if(h.startsWith('p='))return['player',h.slice(2)];
   if(h.startsWith('g='))return['game',h.slice(2)];
   if(h==='video'||h==='team')return['rank',h];
@@ -447,10 +502,10 @@ function render(){
   if(!URL_){app.innerHTML=screenSetup();return}
   if(!ls.get(K.code,'')){app.innerHTML=screenCode();return}
   const [r,a]=route(),key=r+'|'+(a||'');
-  if(r==='log'&&lastRoute!==key&&(a||!LOG.date)){resetLog(a)}
+  if(r==='log'&&lastRoute!==key)resetLog(a);
   const y=lastRoute===key?scrollY:0;
-  app.innerHTML=r==='log'?screenLog():r==='tonight'?screenTonight():r==='player'?screenPlayer(a):r==='game'?screenGame(a):screenRank(a);
-  document.title=(r==='log'?'Log a game':r==='tonight'?'Tonight’s games':r==='player'||r==='game'?a:'Rankings')+' · Game Night Stats';
+  app.innerHTML=r==='log'?screenLog():r==='tonight'?screenTonight():r==='player'?screenPlayer(a):r==='game'?screenGame(a):r==='games'?screenGames():screenRank(a);
+  document.title=(r==='log'?'Log a game':r==='tonight'?'Tonight’s games':r==='games'?'Game leaderboards':r==='player'||r==='game'?a:'Rankings')+' · Game Night Stats';
   if(lastRoute!==key)scrollTo(0,0);else scrollTo(0,y);
   lastRoute=key;
 }
@@ -463,6 +518,7 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('input',e=>{
   const t=e.target;
+  if(t.id==='gamesQ'){gamesQ=t.value;const pos=t.selectionStart;render();const n=$('#gamesQ');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}return}
   if(t.dataset.score!=null)LOG.scores[t.dataset.score]=t.value;
   else if(t.id==='newName'){LOG.newName=t.value;if(LOG.suggest){LOG.suggest=''}}
 });
@@ -484,6 +540,7 @@ document.addEventListener('click',e=>{
     case 'player':LOG.players=tog(LOG.players,n);if(!LOG.players.includes(n))LOG.winners=LOG.winners.filter(x=>x!==n);break;
     case 'winner':LOG.winners=tog(LOG.winners,n);break;
     case 'kind':LOG.kind=v;break;
+    case 'pickSub':LOG.game=n;LOG.mode='';LOG.kind='';LOG.err='';break;
     case 'mode':LOG.mode=v;break;
     case 'team':LOG.team=v;break;
     case 'adding':LOG.adding=true;render();{const x=$('#newName');if(x)x.focus()}return;

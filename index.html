@@ -142,7 +142,7 @@ main{padding-bottom:40px}
 .tn button:active{transform:scale(.94)}
 .tonight p{margin:8px 0 0;color:var(--mute);font-size:14.5px}
 </style>
-<script src="fag.js"></script>
+<script src="fag.js"></script><script src="packs.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -233,10 +233,11 @@ function drawGuides(q){
 }
 function drawLib(q){
  const box=$('#libResults');if(!q){box.style.display='none';return 0}
- const hits=LIB.filter(g=>[g.name,g.chapter,g.platform||'',(g.themes||[]).join(' '),(g.mechanics||[]).join(' ')].join(' ').toLowerCase().includes(q));
+ const sub=g=>((window.FAG_PACKS||{})[g.name]||[]).map(x=>x.name);
+ const hits=LIB.filter(g=>[g.name,g.chapter,g.platform||'',(g.themes||[]).join(' '),(g.mechanics||[]).join(' '),sub(g).join(' ')].join(' ').toLowerCase().includes(q));
  box.style.display=hits.length?'block':'none';
  $('#libHead').textContent=`${hits.length} game${hits.length===1?'':'s'} in the library`;
- $('#lib').innerHTML=hits.map((g,i)=>`<li><button class="row" type="button" aria-expanded="false"><span class="nm">${esc(g.name)}</span><span class="meta">${fmtP(g)} · ${fmtT(g)} · ${esc(g.weight)}${g.platform?' · '+g.platform:''}</span></button><div class="more">${esc(g.overview)}<br>${GUIDE_OF[g.name]?`<a href="${GUIDE_OF[g.name]}">Open the guide</a> · `:''}<a href="menu/">Open the library</a></div></li>`).join('');
+ $('#lib').innerHTML=hits.map((g,i)=>`<li><button class="row" type="button" aria-expanded="false"><span class="nm">${esc(g.name)}</span><span class="meta">${fmtP(g)} · ${fmtT(g)} · ${esc(g.weight)}${g.platform?' · '+g.platform:''}${sub(g).filter(n=>n.toLowerCase().includes(q)).map(n=>' · has '+esc(n)).join('')}</span></button><div class="more">${esc(g.overview)}<br>${GUIDE_OF[g.name]?`<a href="${GUIDE_OF[g.name]}">Open the guide</a> · `:''}<a href="menu/">Open the library</a></div></li>`).join('');
  return hits.length;
 }
 $('#lib').addEventListener('click',e=>{const b=e.target.closest('button.row');if(!b)return;const li=b.parentElement;li.classList.toggle('open');b.setAttribute('aria-expanded',li.classList.contains('open'))});

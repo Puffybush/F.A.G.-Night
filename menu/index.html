@@ -103,6 +103,9 @@ header.top h1{font-size:clamp(30px,6vw,52px);line-height:1}
 .case .tag{position:absolute;top:0;left:0;height:8.5%;padding:0 .55em;background:#D2232A;display:flex;align-items:center;font:800 max(6px,calc(var(--h)*.036))/1 Poppins,sans-serif;letter-spacing:.1em}
 .case .pl{position:absolute;left:max(7px,calc(var(--h)*.045));bottom:max(7px,calc(var(--h)*.045));background:rgba(12,14,20,.85);border-radius:99px;padding:3px 8px;font:700 max(11px,calc(var(--h)*.06))/1 Poppins,sans-serif;white-space:nowrap}
 @media (hover:hover){.case:hover{transform:translateY(-8px)}}
+.frow{display:flex;align-items:flex-end;padding:24px 2px 0}
+.frow .front{scroll-snap-align:none}
+@media(max-width:640px){.frow .front .ft{padding:0 10px;font-size:14px;height:38px}.frow .front .ft b{font-size:17px}}
 .rack{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 14px;margin-top:22px;padding:14px 14px 12px;background:#3B2F2A;border-radius:6px 6px 0 0;box-shadow:inset 0 -10px 0 #241B17}
 .low .rack{background:#2C2420}
 /* board game boxes shaped like their real covers */
@@ -194,7 +197,7 @@ dialog.spin .info{visibility:hidden}
 </head>
 <body>
 <style>.fag-bar{display:block;margin:0;padding:6px 14px;background:#231a2e;font:600 15px/1.2 system-ui,-apple-system,sans-serif;position:relative;z-index:50}.fag-bar a{display:inline-flex;align-items:center;min-height:36px;color:#f0b84c;text-decoration:none}</style>
-<nav class="fag-bar" aria-label="App"><a href="../">‹ All guides</a></nav><script src="../fag.js" data-root=".."></script>
+<nav class="fag-bar" aria-label="App"><a href="../">‹ All guides</a></nav><script src="../fag.js" data-root=".."></script><script src="../packs.js"></script>
 <header class="top wrap">
  <h1>The game shelf</h1>
  <nav class="views" role="tablist" aria-label="Sections">
@@ -482,12 +485,31 @@ const FD={players:[...Array(8)].map((_,i)=>[i+1+'',g=>fits(g,i+1,i+1)]).concat([
  mech:MECH.map(t=>[t,g=>(g.mechanics||[]).includes(t)])};
 const on={};Object.keys(FD).forEach(k=>{on[k]=new Set();FD[k].forEach(([t],i)=>{const b=el('button','chip',t);b.type='button';b.setAttribute('aria-pressed','false');b.onclick=()=>{const s=on[k];if(s.has(i))s.delete(i);else{if(k==='players')s.clear();if(k==='only'&&i===3)s.delete(4);if(k==='only'&&i===4)s.delete(3);if(k==='only'&&i===0)s.delete(1);if(k==='only'&&i===1)s.delete(0);s.add(i)}drawFind()};$(`[data-f=${k}]`).append(b)})});
 let hits=[];
+/* Find a game: box fronts on shelves (the Shelf tab keeps spines, with only the Top Shelf face out) */
+function frontRows(games,host){
+ const w=host.clientWidth||600,D=16,phone=w<600,gap=phone?20:26,colW=Math.floor((w-gap-2*D)/2);let row=null,used=0;
+ const done=()=>{if(row)host.append(row,el('div','plank'))};
+ const size=(b,W,H)=>{b.style.setProperty('--w',W+'px');b.style.setProperty('--h',H+'px')};
+ games.forEach(g=>{
+  const b=front(g);let bw=parseInt(b.style.getPropertyValue('--w'))||150,bh=parseInt(b.style.getPropertyValue('--h'))||150;
+  if(phone){let W=colW,H=Math.round(bh*colW/bw);if(H>colW*1.3){H=Math.round(colW*1.3);W=Math.round(bw*H/bh)}size(b,W,H);bw=W}
+  else if(bw+D>w){size(b,w-D,Math.round(bh*(w-D)/bw));bw=w-D}
+  if(!row||used+bw+D>w){done();row=el('div','frow');row.style.gap=gap+'px';used=0}
+  row.append(b);used+=bw+D+gap;
+ });
+ done();
+}
+function findLayout(all,host){
+ const sw=all.filter(g=>g.platform),bg=all.filter(g=>!g.platform);
+ if(bg.length)frontRows(bg,host);
+ if(sw.length){const r=el('div','rack');sw.forEach(g=>r.append(card(g,false)));host.append(r,el('div','plank'))}
+}
 function drawFind(){
  const q=$('#q').value.trim().toLowerCase();
  Object.keys(FD).forEach(k=>[...$(`[data-f=${k}]`).children].forEach((b,i)=>b.setAttribute('aria-pressed',on[k].has(i))));
- hits=GAMES.filter(g=>!g.campaign&&(!q||[g.name,g.platform||'',...g.themes,...(g.mechanics||[])].join(' ').toLowerCase().includes(q))&&Object.keys(FD).every(k=>!on[k].size||[...on[k]][k==='only'?'every':'some'](i=>FD[k][i][1](g)))).sort(byRating);
+ hits=GAMES.filter(g=>!g.campaign&&(!q||[g.name,g.platform||'',...g.themes,...(g.mechanics||[]),...((window.FAG_PACKS||{})[g.name]||[]).map(x=>x.name)].join(' ').toLowerCase().includes(q))&&Object.keys(FD).every(k=>!on[k].size||[...on[k]][k==='only'?'every':'some'](i=>FD[k][i][1](g)))).sort(byRating);
  $('#n').textContent=hits.length===1?'1 game':hits.length+' games';$('#pick2').hidden=hits.length<2;
- const f=$('#found');f.replaceChildren();if(hits.length){stacks(hits,f);f.append(el('div','plank'))}else f.append(el('p','none','Nothing matches. Take off a filter or two.'));
+ const f=$('#found');f.replaceChildren();if(hits.length)findLayout(hits,f);else f.append(el('p','none','Nothing matches. Take off a filter or two.'));
 }
 $('#q').oninput=drawFind;$('#pick2').onclick=()=>spin(hits);
 $('#clear').onclick=()=>{$('#q').value='';Object.values(on).forEach(s=>s.clear());drawFind()};
