@@ -2,7 +2,7 @@
 (function(){
  var TK='fag-tonight',LK='fag-last',HOURS=16*3600e3;
  /* Game night stats: the Google Sheet web app's address. Empty keeps the stats hidden. */
- var STATS_URL='';
+ var STATS_URL='https://script.google.com/macros/s/AKfycbxlqCHNUxCZFEdUyjFMBtdteitS_nZ9EpWJ5ZfgfNJXyfkuuTbh51fvJX1X7SooA13uHA/exec';
  function get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
  function set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
  var FAG=window.FAG={
