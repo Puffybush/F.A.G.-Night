@@ -1,3 +1,4 @@
+/** @OnlyCurrentDoc */
 /*
   F.A.G. Night stats: the Google Sheet side.
   Paste this whole file into Extensions > Apps Script in the stats Google Sheet,
