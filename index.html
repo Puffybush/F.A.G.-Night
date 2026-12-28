@@ -191,7 +191,7 @@ main{padding-bottom:40px}
   </section>
   <section class="panel">
    <h2>Saved data</h2>
-   <p>Copy saved party picks, campaign logs, and checklists to another device: send them with a link or QR code, or back them up to a file.</p>
+   <p>Copy your group code, party picks, and settings to another device with a link or QR code, or back everything up to a file. Campaign logs are shared through the group automatically.</p>
    <div class="row">
     <button class="p" id="sendbtn">Send with a link or QR code</button>
     <button id="backup">Back up everything</button>
@@ -338,8 +338,11 @@ if(statsOn()){(async()=>{try{const r=await fetch(FAG.statsUrl()+'?action=data&co
 drawTonight();
 /* send saved progress to another device */
 const SKIP=/^(fag-sync-meta$|fag-seen-|fag-last$|fag-tonight$|fag-tonight-names$|fag-stats-data$|fag-stats-queue$)/;
+/* campaign progress the group's Sheet already shares: left out of links and restores */
+const SHARED=k=>!!(window.FAG&&FAG.sync&&FAG.statsUrl&&FAG.statsUrl()&&FAG.sync.keys.some(c=>c.re.test(k)));
+const NEVER=/^(fag-sync-meta$|fag-sync-ok$)/;
 const b64u=u=>{let s='';u.forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
-async function packAll(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&!SKIP.test(k))o[k]=localStorage.getItem(k)}
+async function packAll(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&!SKIP.test(k)&&!NEVER.test(k)&&!SHARED(k))o[k]=localStorage.getItem(k)}
  const n=Object.keys(o).length;if(!n)return [null,0];
  const z=new Blob([new TextEncoder().encode(JSON.stringify(o))]).stream().pipeThrough(new CompressionStream('deflate-raw'));
  return [b64u(new Uint8Array(await new Response(z).arrayBuffer())),n]}
@@ -349,7 +352,7 @@ $('#sendbtn').onclick=async()=>{const D=$('#sharedlg');$('#qr').innerHTML='';$('
  let data,n;try{[data,n]=await packAll()}catch(e){data=null;n=-1}
  if(!data){$('#shtxt').textContent=n<0?"This browser can't make the link. Try another browser.":'Nothing is saved on this device yet.';$('#shcopy').hidden=true;$('#shshare').hidden=true;D.showModal();return}
  const url=location.origin+location.pathname+'#import='+data;
- $('#shtxt').textContent=`Open this on the other device to copy ${n} saved item${n===1?'':'s'} there. It's a snapshot: anything changed on the other device since then gets replaced. Anyone with the link can read your notes.`;
+ $('#shtxt').textContent=`Open this on the other device to copy ${n} saved item${n===1?'':'s'} there, including the group code, so it joins the group's shared campaigns too. It's a snapshot: anything changed on the other device since then gets replaced. Anyone with the link can read your notes.`;
  $('#shcopy').hidden=false;$('#shshare').hidden=!navigator.share;
  $('#shcopy').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('#shmsg').textContent='Link copied.'}catch(e){$('#shmsg').textContent="Couldn't copy. Use Share instead."}};
  $('#shshare').onclick=()=>navigator.share({title:'F.A.G. Night saved progress',url}).catch(()=>{});
@@ -362,9 +365,11 @@ async function doImport(){const m=/^#import=([\w-]+)$/.exec(location.hash);if(!m
  const D=$('#impdlg');
  if(!o||typeof o!=='object'){$('#imtxt').textContent="That link didn't come through whole, so nothing was loaded. Try sending it again.";$('#imyes').hidden=true;$('#imno').textContent='OK';D.showModal();$('#imno').onclick=()=>D.close();return}
  const n=Object.keys(o).length;
- $('#imtxt').textContent=`This copies ${n} saved item${n===1?'':'s'} (campaign notes, parties, teams, and checklists) onto this device. Anything saved here for the same things gets replaced.`;
+ const nn=Object.keys(o).filter(k=>!SHARED(k)).length;
+ $('#imtxt').textContent=`This copies ${nn} saved item${nn===1?'':'s'} (the group code, parties, teams, checklists, and settings) onto this device. Anything saved here for the same things gets replaced. Campaign logs come from the group instead.`;
  D.showModal();$('#imno').onclick=()=>D.close();
- $('#imyes').onclick=()=>{let k=0;for(const [key,v] of Object.entries(o)){if(typeof v==='string'&&!SKIP.test(key)){try{localStorage.setItem(key,v);k++}catch(e){}}}
+ $('#imyes').onclick=()=>{let k=0;for(const [key,v] of Object.entries(o)){if(typeof v==='string'&&!SKIP.test(key)&&!SHARED(key)){try{localStorage.setItem(key,v);k++}catch(e){}}}
+  if(window.FAG&&FAG.sync)FAG.sync.now();
   $('#immsg').textContent=`Loaded ${k} item${k===1?'':'s'}.`;$('#imyes').hidden=true;$('#imno').textContent='Done'}}
 doImport();addEventListener('hashchange',doImport);
 /* pick up where you left off */
@@ -411,8 +416,13 @@ $('#restoreBtn').onclick=()=>$('#restore').click();
 $('#restore').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  let j;try{j=JSON.parse(await f.text());if(j.app!=='fag-night'||!j.data)throw 0}catch(_){dn('That file isn\'t a backup from this app.');return}
- $('#dataNote').innerHTML=`Backup from ${esc(new Date(j.saved).toLocaleDateString())}. Restoring replaces what's saved on this device. <button id="doRestore" style="margin-top:6px">Replace with backup</button>`;
- $('#doRestore').onclick=()=>{Object.entries(j.data).forEach(([k,v])=>localStorage.setItem(k,v));dn(`Restored ${Object.keys(j.data).length} saved item(s).`)};
+ const camp=Object.keys(j.data).filter(SHARED).length;
+ $('#dataNote').innerHTML=`Backup from ${esc(new Date(j.saved).toLocaleDateString())}. Restoring replaces what's saved on this device.`+
+  (camp?`<label style="display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="rcamp" style="width:22px;height:22px;flex:none"> <span>Also bring back the campaign logs in this backup. This replaces the group's current logs for everyone with the backup's versions, so only do it if the shared logs were lost.</span></label>`:'')+
+  ` <button id="doRestore" style="margin-top:6px">Replace with backup</button>`;
+ $('#doRestore').onclick=()=>{const withCamp=!!($('#rcamp')&&$('#rcamp').checked);let k=0;
+  Object.entries(j.data).forEach(([key,v])=>{if(typeof v!=='string'||NEVER.test(key)||(SHARED(key)&&!withCamp))return;try{localStorage.setItem(key,v);k++}catch(e){}});
+  dn(`Restored ${k} saved item${k===1?'':'s'}`+(camp&&!withCamp?'. Campaign logs were left as the group has them.':'.'));if(window.FAG&&FAG.sync)FAG.sync.now()};
 };
 </script>
 <script>if(window.FAG&&FAG.sync&&FAG.sync.badge&&FAG.statsUrl()){FAG.sync.badge(document.getElementById('shareSec'),{label:'Campaign logs'});FAG.sync.now()}</script>
