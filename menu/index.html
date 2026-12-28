@@ -237,6 +237,7 @@ dialog.spin .info{visibility:hidden}
 
 <div id="v-camp" role="tabpanel" aria-labelledby="t-camp" hidden><div class="wrap">
  <div class="chips" style="margin-top:22px"><button class="chip" id="exp">Export progress</button><button class="chip" id="imp">Import progress</button><input type="file" id="impf" accept=".json,application/json" hidden></div>
+ <div id="shareBox"></div>
  <p id="campmsg" role="status" style="margin:10px 0 0;font-weight:600"></p>
  <div class="camps" id="camps"></div>
 </div></div>
@@ -556,5 +557,6 @@ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catc
 /* open a game straight from a link: menu/?g=Name */
 (()=>{const n=new URLSearchParams(location.search).get('g');if(!n)return;const g=GAMES.find(x=>x.name===n);history.replaceState(null,'',location.pathname+location.hash);if(g)openBox(g)})();
 </script>
+<script>if(window.FAG&&FAG.sync&&FAG.sync.badge)FAG.sync.badge(document.getElementById('shareBox'));</script>
 </body>
 </html>

@@ -316,10 +316,14 @@ svg.tkref{width:86px;height:86px;flex:none}
 .adv{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));align-items:end}
 .sess td input,.sess td select{min-height:40px}
 #saveNote{font-size:14px}
+.sessc{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.sessc h4{margin:0 0 4px;font-size:16px}
+.eff{display:flex;gap:8px;align-items:center;margin-top:8px}.eff input[data-k=t]{flex:1}.eff .ck{display:flex;gap:6px;align-items:center;font-size:14px;min-height:44px;white-space:nowrap}.eff .ck input{width:22px;min-height:22px}.eff.done input[data-k=t]{text-decoration:line-through;opacity:.65}.eff button{min-width:44px}
+table.qm td{text-align:center}table.qm td:first-child{text-align:left;white-space:nowrap}
 </style>
 <section class="band tab" id="tracker"><div class="wrap">
  <h2>Campaign log</h2>
- <p>Track each campaign: the party, each session's province, guild, and result, keywords, and whether the guild assist is spent. Changes save on this device as you type. Use Export to back it up or move it to another device, and Import to bring one in.</p>
+ <p>Track each campaign: the party, each session's province, guild, difficulty, result, and keywords, what's next, and any persistent effects. Changes save as you type and are shared with everyone in the group, so anyone at the table can update the log. Export makes a backup file.</p>
+ <div id="shareBox"></div>
  <div class="row" style="margin-bottom:12px">
   <select id="campSel" aria-label="Campaign" style="flex:1 1 220px"></select>
   <button id="newCamp">New campaign</button>
@@ -329,6 +333,9 @@ svg.tkref{width:86px;height:86px;flex:none}
  </div>
  <p id="saveNote" class="mute"></p>
  <div id="campBox"></div>
+ <h3>Guild quests won</h3>
+ <p class="sm mute">From every campaign in this log: each session marked Won, by guild and province.</p>
+ <div id="questBox"></div>
  <h3>Who's played what</h3>
  <p class="sm mute">Built from every campaign in this log: the player, race, class, and skill lines of each adventurer. The party builder uses it to mark what's new to the group.</p>
  <div id="playedBox"></div>
@@ -1013,7 +1020,7 @@ const REC=['Bow','Destruction Staff','One Hand and Shield','Two Handed'];
 function opt(v,cur,label){return `<option value="${esc(v)}"${v===cur?' selected':''}>${esc(label??v)}</option>`}
 const pkey=s=>String(s||'').trim().toLowerCase();
 function played(){const out=[];if(typeof state==='undefined'||!state)return out;
- state.camps.forEach(c=>(c.party||[]).forEach(a=>{const parts=String(a.lines||'').toLowerCase().split(/\s*,\s*/);
+ state.camps.filter(c=>!c.deleted).forEach(c=>(c.party||[]).forEach(a=>{const parts=String(a.lines||'').toLowerCase().split(/\s*,\s*/);
   out.push({p:String(a.p||'').trim(),r:a.r||'',c:a.c||'',ls:LINES.filter(l=>l.n!=='Combat'&&parts.includes(l.n.toLowerCase())).map(l=>l.n),camp:c.name||'Campaign'})}));return out}
 function playIdx(){const g=new Set(),pp=new Set(),who={};
  played().forEach(x=>{const add=(k,n)=>{if(!n)return;g.add(k+':'+n);if(x.p){pp.add(pkey(x.p)+'|'+k+':'+n);(who[k+':'+n]=who[k+':'+n]||new Set()).add(x.p)}};add('r',x.r);add('c',x.c);x.ls.forEach(l=>add('l',l))});return{g,pp,who}}
@@ -1094,26 +1101,40 @@ $('#suggest').addEventListener('click',suggestParty);
 
 /* ---------- campaign log ---------- */
 const LOGK='botse-log';let state;try{state=JSON.parse(localStorage.getItem(LOGK)||$('#st').textContent)}catch(e){state={camps:[]}}
-if(!state.camps)state.camps=[];
-let cur=state.camps.length?state.camps.length-1:-1,dirty=false,art=null,ro=false;
+const fixState=()=>{if(!state||typeof state!=='object')state={camps:[]};if(!Array.isArray(state.camps))state.camps=[];
+ state.camps.forEach(c=>{if(!c.id)c.id=window.FAG&&FAG.sync&&FAG.sync.id?FAG.sync.id(c):'c'+Math.random().toString(36).slice(2,10)})};
+fixState();
+/* deleted campaigns stay as a marker so the deletion reaches everyone's app */
+const V=()=>state.camps.filter(c=>!c.deleted);
+let cur=V().length-1,dirty=false,art=null,ro=false;
 drawParty();
 const note=t=>{$('#saveNote').textContent=t};
-const newCamp=(adv)=>({name:'Campaign '+(state.camps.length+1),started:new Date().toLocaleDateString(),difficulty:'Adept',assist:false,party:adv||[{p:'',n:'',r:'',c:'',m:false,lines:''}],sessions:[1,2,3].map(n=>({n,prov:'',guild:'',res:'',xp:'',kw:'',notes:''})),princes:'',notes:''});
-function mark(){try{localStorage.setItem(LOGK,JSON.stringify(state));note('Saved on this device.')}catch(e){note('Couldn\'t save on this device.')}}
+const newId=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const blankSess=n=>({n,prov:'',guild:'',diff:'',res:'',xp:'',kwMaj:'',kwMin:'',notes:''});
+const newCamp=(adv)=>({id:newId(),name:'Campaign '+(V().length+1),started:new Date().toLocaleDateString(),difficulty:'Adept',assist:false,party:adv||[{p:'',n:'',r:'',c:'',m:false,lines:'',items:''}],sessions:[1,2,3].map(blankSess),princes:'',next:'',effects:[],notes:''});
+function mark(){try{localStorage.setItem(LOGK,JSON.stringify(state));note('')}catch(e){note('Couldn\'t save on this device.')}}
 function drawPlayed(){const P=played();const box=$('#playedBox');if(!box)return;
  if(!P.length){box.innerHTML='<div class="card mute">Nothing logged yet. Players, races, classes, and skill lines entered in a campaign\'s party show up here.</div>';return}
  const by={};P.forEach(x=>{const k=x.p||'(no player name)';(by[k]=by[k]||{r:new Set(),c:new Set(),l:new Set()});if(x.r)by[k].r.add(x.r);if(x.c)by[k].c.add(x.c);x.ls.forEach(l=>by[k].l.add(l))});
  const ix=playIdx();const un=(k,list)=>list.filter(n=>!ix.g.has(k+':'+n));
  box.innerHTML=`<div class="scroll"><table><thead><tr><th>Player</th><th>Races</th><th>Classes</th><th>Skill lines</th></tr></thead><tbody>${Object.entries(by).sort().map(([p,v])=>`<tr><td><b>${esc(p)}</b></td><td>${[...v.r].sort().join(', ')||'—'}</td><td>${[...v.c].sort().join(', ')||'—'}</td><td>${[...v.l].sort().join(', ')||'—'}</td></tr>`).join('')}</tbody></table></div>
- <div class="card" style="margin-top:12px"><b>Not played by anyone yet</b><p class="sm"><b>Races:</b> ${un('r',RACES.map(r=>r[0])).join(', ')||'none'}</p><p class="sm"><b>Classes:</b> ${un('c',CLASSES.map(c=>c.n).sort()).join(', ')||'none'}</p><p class="sm" style="margin-bottom:0"><b>Skill lines:</b> ${un('l',LINES.filter(l=>l.n!=='Combat').map(l=>l.n).sort()).join(', ')||'none'}</p></div>`}
+ <div class="card" style="margin-top:12px"><b>Not played by anyone yet</b><p class="sm"><b>Races:</b> ${un('r',RACES.map(r=>r[0])).join(', ')||'none'}</p><p class="sm"><b>Classes:</b> ${un('c',CLASSES.map(c=>c.n).sort()).join(', ')||'none'}</p><p class="sm" style="margin-bottom:0"><b>Skill lines:</b> ${un('l',LINES.filter(l=>l.n!=='Combat').map(l=>l.n).sort()).join(', ')||'none'}</p></div>`;
+ drawQuests()}
+/* every guild quest the group has won, by province, from all campaigns */
+function drawQuests(){const box=$('#questBox');if(!box)return;const won={};let n=0;
+ V().forEach(c=>(c.sessions||[]).forEach(s=>{if(s.res==='Won'&&s.guild&&s.prov){const k=s.guild+'|'+s.prov;(won[k]=won[k]||[]).push(c.name||'Campaign');n++}}));
+ const provs=PROV.map(p=>p[0]).filter(p=>GUILDS.some(g=>won[g[0]+'|'+p]));
+ if(!n){box.innerHTML='<div class="card mute">No won sessions logged yet. Each session marked Won, with a guild and province, shows up here.</div>';return}
+ box.innerHTML=`<div class="scroll"><table class="qm"><thead><tr><th>Guild</th>${PROV.map(p=>`<th>${esc(p[0])}</th>`).join('')}</tr></thead><tbody>${GUILDS.map(g=>`<tr><td><b>${esc(g[0])}</b></td>${PROV.map(p=>{const w=won[g[0]+'|'+p[0]];return `<td${w?` title="${esc(w.join(', '))}"`:''}>${w?'✓'+(w.length>1?' ×'+w.length:''):''}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`}
 function drawCamp(){setTimeout(()=>{drawPlayed();drawParty()});
- $('#campSel').innerHTML=state.camps.length?state.camps.map((c,i)=>`<option value="${i}"${i===cur?' selected':''}>${esc(c.name)} (${esc(c.started)})</option>`).join(''):'<option>No campaigns yet</option>';
- const c=state.camps[cur];
+ const L=V();$('#campSel').innerHTML=L.length?L.map((c,i)=>`<option value="${i}"${i===cur?' selected':''}>${esc(c.name)} (${esc(c.started)})</option>`).join(''):'<option>No campaigns yet</option>';
+ const c=L[cur];
  if(!c){$('#campBox').innerHTML='<div class="card mute">Start a campaign, or build a party above and copy it here.</div>';return}
+ if(!Array.isArray(c.effects))c.effects=[];
+ const D=['Apprentice','Adept','Expert'];
  $('#campBox').innerHTML=`<div class="camp">
  <div class="card"><div class="adv">
   <div><label class="sm" for="cn"><b>Campaign name</b></label><input id="cn" data-c="name" value="${esc(c.name)}"></div>
-  <div><label class="sm" for="cd"><b>Difficulty</b></label><select id="cd" data-c="difficulty">${['Apprentice','Adept','Expert'].map(d=>opt(d,c.difficulty)).join('')}</select></div>
   <div><label class="sm" for="cpr"><b>Daedric Princes</b></label><input id="cpr" data-c="princes" value="${esc(c.princes)}" placeholder="Up to 2, e.g. Azura, Sanguine"></div>
   <div><label class="sm" style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" data-c="assist" ${c.assist?'checked':''} style="width:24px;min-height:24px"> Guild assist used</label></div>
  </div></div>
@@ -1125,53 +1146,69 @@ function drawCamp(){setTimeout(()=>{drawPlayed();drawParty()});
    <div><label class="sm" for="ac${i}">Class</label><select id="ac${i}" data-a="${i}" data-k="c">${opt('',a.c,'—')}${CLASSES.map(x=>opt(x.n,a.c)).join('')}</select></div>
    <div><label class="sm" style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" data-a="${i}" data-k="m" ${a.m?'checked':''} style="width:24px;min-height:24px"> Promoted</label></div>
    <div style="grid-column:1/-1"><label class="sm" for="al${i}">Skill lines</label><input id="al${i}" data-a="${i}" data-k="lines" value="${esc(a.lines)}" placeholder="e.g. Combat, Bow, Shadow"></div>
+   <div style="grid-column:1/-1"><label class="sm" for="ai${i}">Items kept between sessions</label><input id="ai${i}" data-a="${i}" data-k="items" value="${esc(a.items)}" placeholder="Item cards this adventurer carries into the next session"></div>
    <div><button data-del="${i}">Remove</button></div>
   </div>`).join('')}
   ${c.party.length<4?'<div style="margin-top:10px"><button id="addAdv">Add adventurer</button></div>':''}
  </div>
- <div class="card"><b>Sessions</b><div class="scroll"><table class="sess"><thead><tr><th>#</th><th>Province</th><th>Guild</th><th>Result</th><th>XP Dial</th><th>Keywords</th><th>Notes</th></tr></thead><tbody>
-  ${c.sessions.map((s,i)=>`<tr><td>${s.n===3?'3 (endgame)':s.n}</td>
-   <td><select data-s="${i}" data-k="prov" aria-label="Province">${opt('',s.prov,'—')}${PROV.map(p=>opt(p[0],s.prov)).join('')}</select></td>
-   <td><select data-s="${i}" data-k="guild" aria-label="Guild">${opt('',s.guild,'—')}${GUILDS.map(g=>opt(g[0],s.guild)).join('')}</select></td>
-   <td><select data-s="${i}" data-k="res" aria-label="Result">${['','In progress','Won','Lost'].map(r=>opt(r,s.res,r||'—')).join('')}</select></td>
-   <td><input data-s="${i}" data-k="xp" value="${esc(s.xp)}" inputmode="numeric" style="width:80px" aria-label="XP Dial"></td>
-   <td><input data-s="${i}" data-k="kw" value="${esc(s.kw)}" aria-label="Keywords"></td>
-   <td><input data-s="${i}" data-k="notes" value="${esc(s.notes)}" aria-label="Notes"></td></tr>`).join('')}
- </tbody></table></div><p class="sm mute">Session 3 is always in the same province as Session 2.</p></div>
+ <div class="card"><b>Sessions</b>
+  ${c.sessions.map((s,i)=>`<div class="sessc"><h4>${s.n===3?'Session 3 (endgame)':'Session '+s.n}</h4><div class="adv">
+   <div><label class="sm" for="sp${i}">Province</label><select id="sp${i}" data-s="${i}" data-k="prov">${opt('',s.prov,'—')}${PROV.map(p=>opt(p[0],s.prov)).join('')}</select></div>
+   <div><label class="sm" for="sg${i}">Guild</label><select id="sg${i}" data-s="${i}" data-k="guild">${opt('',s.guild,'—')}${GUILDS.map(g=>opt(g[0],s.guild)).join('')}</select></div>
+   <div><label class="sm" for="sd${i}">Difficulty</label><select id="sd${i}" data-s="${i}" data-k="diff">${D.map(d=>opt(d,s.diff||c.difficulty||'Adept')).join('')}</select></div>
+   <div><label class="sm" for="sr${i}">Result</label><select id="sr${i}" data-s="${i}" data-k="res">${['','In progress','Won','Lost'].map(r=>opt(r,s.res,r||'—')).join('')}</select></div>
+   <div><label class="sm" for="sx${i}">XP Dial at the end</label><input id="sx${i}" data-s="${i}" data-k="xp" value="${esc(s.xp)}" inputmode="numeric"></div>
+   <div><label class="sm" for="sj${i}">Major keywords</label><input id="sj${i}" data-s="${i}" data-k="kwMaj" value="${esc(s.kwMaj)}" placeholder="From guild quests"></div>
+   <div><label class="sm" for="sm${i}">Minor keywords</label><input id="sm${i}" data-s="${i}" data-k="kwMin" value="${esc(s.kwMin)}" placeholder="Side quests and other"></div>
+   ${s.kw?`<div><label class="sm" for="sk${i}">Keywords (older)</label><input id="sk${i}" data-s="${i}" data-k="kw" value="${esc(s.kw)}"></div>`:''}
+   <div style="grid-column:1/-1"><label class="sm" for="sn${i}">Notes</label><input id="sn${i}" data-s="${i}" data-k="notes" value="${esc(s.notes)}"></div>
+  </div></div>`).join('')}
+  <p class="sm mute">Session 3 is always in the same province as Session 2.</p></div>
+ <div class="card"><label for="cnext"><b>Next session</b></label><p class="sm mute" style="margin:2px 0 6px">The province or quest you chose from the epilogue, closed towns, anything to set up.</p><textarea id="cnext" data-c="next" rows="3">${esc(c.next||'')}</textarea></div>
+ <div class="card"><b>Persistent effects</b><p class="sm mute" style="margin:2px 0 6px">Effects that last past a day. Tick one off when it ends.</p>
+  ${c.effects.map((f,i)=>`<div class="eff${f.ended?' done':''}"><label class="ck"><input type="checkbox" data-e="${i}" data-k="ended" ${f.ended?'checked':''} aria-label="Ended"> Ended</label><input data-e="${i}" data-k="t" value="${esc(f.t)}" aria-label="Effect" placeholder="What it does, and when it ends"><button data-edel="${i}" aria-label="Remove this effect">×</button></div>`).join('')}
+  <div style="margin-top:8px"><button id="addEff">Add an effect</button></div></div>
  <div class="card"><label for="cnotes"><b>Campaign notes</b></label><textarea id="cnotes" data-c="notes" rows="4">${esc(c.notes)}</textarea>
  <div class="row" style="margin-top:10px"><button id="delCamp">Delete this campaign</button></div></div>
  </div>`;
 }
-const onEdit=e=>{const t=e.target,c=state.camps[cur];if(!c)return;const v=t.type==='checkbox'?t.checked:t.value;
- if(t.dataset.c)c[t.dataset.c]=v;else if(t.dataset.a!=null)c.party[t.dataset.a][t.dataset.k]=v;else if(t.dataset.s!=null){c.sessions[t.dataset.s][t.dataset.k]=v;if(t.dataset.k==='prov'&&t.dataset.s==='1'){c.sessions[2].prov=v;const sel=$('#campBox select[data-s="2"][data-k="prov"]');if(sel)sel.value=v}}else return;mark()};
+const onEdit=e=>{const t=e.target,c=V()[cur];if(!c)return;const v=t.type==='checkbox'?t.checked:t.value;
+ if(t.dataset.c)c[t.dataset.c]=v;else if(t.dataset.a!=null)c.party[t.dataset.a][t.dataset.k]=v;
+ else if(t.dataset.e!=null){const f=c.effects[t.dataset.e];if(!f)return;f[t.dataset.k]=v;if(t.dataset.k==='ended')t.closest('.eff').classList.toggle('done',v)}
+ else if(t.dataset.s!=null){c.sessions[t.dataset.s][t.dataset.k]=v;if(t.dataset.k==='prov'&&t.dataset.s==='1'){c.sessions[2].prov=v;const sel=$('#campBox select[data-s="2"][data-k="prov"]');if(sel)sel.value=v}}else return;mark()};
 $('#campBox').addEventListener('input',onEdit);$('#campBox').addEventListener('change',onEdit);
 let pending=false;
-$('#campBox').addEventListener('click',e=>{const c=state.camps[cur];if(!c)return;
- if(e.target.id==='addAdv'){c.party.push({p:'',n:'',r:'',c:'',m:false,lines:''});mark();drawCamp()}
+$('#campBox').addEventListener('click',e=>{const c=V()[cur];if(!c)return;
+ if(e.target.id==='addAdv'){c.party.push({p:'',n:'',r:'',c:'',m:false,lines:'',items:''});mark();drawCamp()}
  const d=e.target.dataset.del;if(d!=null){c.party.splice(+d,1);mark();drawCamp()}
- if(e.target.id==='delCamp'){if(pending){state.camps.splice(cur,1);cur=state.camps.length-1;pending=false;mark();drawCamp()}else{pending=true;e.target.textContent='Tap again to delete';setTimeout(()=>{pending=false;if(e.target.isConnected)e.target.textContent='Delete this campaign'},4000)}}});
+ if(e.target.id==='addEff'){c.effects.push({id:newId(),t:'',ended:false});mark();drawCamp();const ins=$('#campBox').querySelectorAll('.eff input[data-k="t"]');if(ins.length)ins[ins.length-1].focus()}
+ const ed=e.target.dataset.edel;if(ed!=null){c.effects.splice(+ed,1);mark();drawCamp()}
+ if(e.target.id==='delCamp'){if(pending){const i=state.camps.indexOf(c);state.camps[i]={id:c.id,name:c.name,started:c.started,deleted:true};cur=V().length-1;pending=false;mark();drawCamp()}else{pending=true;e.target.textContent='Tap again to delete';setTimeout(()=>{pending=false;if(e.target.isConnected)e.target.textContent='Delete this campaign'},4000)}}});
 $('#campSel').addEventListener('change',e=>{cur=+e.target.value;drawCamp()});
-if(window.FAG&&FAG.sync)FAG.sync.onChange(keys=>{if(keys.indexOf(LOGK)>=0){try{state=JSON.parse(localStorage.getItem(LOGK))||{camps:[]}}catch(e){state={camps:[]}}if(!state.camps)state.camps=[];if(cur>=state.camps.length||cur<0)cur=state.camps.length-1;if(!$('#campBox').contains(document.activeElement))drawCamp();note('Updated with the group’s latest.')}return true});
-$('#newCamp').addEventListener('click',()=>{state.camps.push(newCamp());cur=state.camps.length-1;mark();drawCamp();location.hash='tracker'});
-$('#toLog').addEventListener('click',()=>{const adv=party.adv.filter(a=>a.r||a.c).map(a=>({p:a.p,n:'',r:a.r,c:a.c,m:false,lines:['Combat',a.l].filter(Boolean).join(', ')}));if(!adv.length){note('Pick at least one race or class first.');return}state.camps.push(newCamp(adv));cur=state.camps.length-1;mark();drawCamp();location.hash='tracker'});
+if(window.FAG&&FAG.sync){FAG.sync.onChange(keys=>{if(keys.indexOf(LOGK)>=0){const id=(V()[cur]||{}).id;try{state=JSON.parse(localStorage.getItem(LOGK))||{camps:[]}}catch(e){state={camps:[]}}fixState();
+  const L=V();cur=L.findIndex(c=>c.id===id);if(cur<0)cur=L.length-1;
+  if(!$('#campBox').contains(document.activeElement))drawCamp();else{$('#campSel').innerHTML=L.map((c,i)=>`<option value="${i}"${i===cur?' selected':''}>${esc(c.name)} (${esc(c.started)})</option>`).join('');setTimeout(drawPlayed)}
+  note('Updated with the group’s latest.');setTimeout(()=>note(''),5000)}return true});
+ FAG.sync.badge($('#shareBox'))}
+$('#newCamp').addEventListener('click',()=>{state.camps.push(newCamp());cur=V().length-1;mark();drawCamp();location.hash='tracker'});
+$('#toLog').addEventListener('click',()=>{const adv=party.adv.filter(a=>a.r||a.c).map(a=>({p:a.p,n:'',r:a.r,c:a.c,m:false,lines:['Combat',a.l].filter(Boolean).join(', '),items:''}));if(!adv.length){note('Pick at least one race or class first.');return}state.camps.push(newCamp(adv));cur=V().length-1;mark();drawCamp();location.hash='tracker'});
 $('#expCamp').addEventListener('click',async()=>{
- if(!state.camps.length){note('No campaigns to export yet.');return}
- const file=new File([JSON.stringify({app:'botse-log',saved:new Date().toISOString(),camps:state.camps},null,1)],`botse-campaign-log-${new Date().toISOString().slice(0,10)}.json`,{type:'application/json'});
+ if(!V().length){note('No campaigns to export yet.');return}
+ const file=new File([JSON.stringify({app:'botse-log',saved:new Date().toISOString(),camps:V()},null,1)],`botse-campaign-log-${new Date().toISOString().slice(0,10)}.json`,{type:'application/json'});
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});note('Exported.');return}catch(e){if(e.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);note('Exported.');
 });
 $('#impCamp').addEventListener('click',()=>$('#impFile').click());
 $('#impFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const j=JSON.parse(await f.text());const cs=j.camps||(j.data&&j.data[LOGK]&&JSON.parse(j.data[LOGK]).camps);if(!Array.isArray(cs))throw 0;
-  let added=0,replaced=0;cs.forEach(c=>{const i=state.camps.findIndex(x=>x.name===c.name&&x.started===c.started);if(i>=0){state.camps[i]=c;replaced++}else{state.camps.push(c);added++}});
-  cur=state.camps.length-1;mark();drawCamp();note(`Imported: ${added} new, ${replaced} updated.`);
+  let added=0,replaced=0;cs.forEach(c=>{if(!c.id)c.id=window.FAG&&FAG.sync&&FAG.sync.id?FAG.sync.id(c):newId();const i=state.camps.findIndex(x=>x.id===c.id||(x.name===c.name&&x.started===c.started));if(i>=0){c.id=state.camps[i].id;state.camps[i]=c;replaced++}else{state.camps.push(c);added++}});
+  cur=V().length-1;mark();drawCamp();note(`Imported: ${added} new, ${replaced} updated.`);
  }catch(_){note('That file isn\'t a campaign log export.')}});
 drawCamp();
 const TABS=['builder','races','classes','lines','tokens','rules','expansions','quests','icons','components','tracker','todo'];
 function showTab(){const h=location.hash.slice(1);const t=TABS.includes(h)?h:'builder';TABS.forEach(id=>document.getElementById(id).classList.toggle('on',id===t));document.querySelectorAll('nav.sec a').forEach(a=>{if(a.getAttribute('href')==='#'+t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});}
 window.addEventListener('hashchange',()=>{showTab();const n=document.querySelector('nav.sec');if(n)window.scrollTo({top:n.offsetTop,behavior:'auto'})});
 showTab();
-note(state.camps.length?'Saved on this device.':'');
 }
 </script>
 <script>

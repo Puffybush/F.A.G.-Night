@@ -123,6 +123,7 @@ main{padding-bottom:40px}
 .cont::after{content:"›";font:700 28px/1 Poppins,sans-serif;color:var(--yellow)}
 @media (hover:hover){.cont:hover{transform:scale(1.015)}}.cont:active{transform:scale(.98)}
 .tonight{margin:0 0 20px}
+.share-hub{color:var(--ink);margin:-8px 0 20px}.share-hub .fag-share{border-color:var(--line,#5a4868);background:var(--panel)}
 .sendbox{margin:8px 0 0;padding-top:18px;border-top:1px solid var(--line)}
 .sendbox button,.fdlg button{min-height:46px;padding:0 16px;border:2px solid var(--yellow);border-radius:10px;background:transparent;color:var(--yellow);font:700 16px/1 Poppins,sans-serif;cursor:pointer}
 .sendbox button:active,.fdlg button:active{transform:scale(.96)}
@@ -176,6 +177,7 @@ main{padding-bottom:40px}
 <div class="search"><input id="q" type="search" placeholder="Search all our games" aria-label="Search all our games" autocomplete="off"></div>
 <a class="cont" id="cont" hidden></a>
 <section class="tonight" id="tonightSec" aria-labelledby="tnh"><h2 id="tnh">Who's here tonight?</h2><div class="tn" id="tonight" role="group" aria-labelledby="tnh"></div><p id="tnote"></p></section>
+<div id="shareSec" class="share-hub"></div>
 <main>
  <div class="grid" id="grid"></div>
  <section id="libResults" aria-live="polite"><h2 id="libHead"></h2><ul class="lib" id="lib"></ul></section>
@@ -413,5 +415,6 @@ $('#restore').onchange=async e=>{
  $('#doRestore').onclick=()=>{Object.entries(j.data).forEach(([k,v])=>localStorage.setItem(k,v));dn(`Restored ${Object.keys(j.data).length} saved item(s).`)};
 };
 </script>
+<script>if(window.FAG&&FAG.sync&&FAG.sync.badge&&FAG.statsUrl()){FAG.sync.badge(document.getElementById('shareSec'),{label:'Campaign logs'});FAG.sync.now()}</script>
 </body>
 </html>

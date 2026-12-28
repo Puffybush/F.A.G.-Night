@@ -22,61 +22,135 @@
  /* ---------- Shared saves: campaign progress lives in the group's Google Sheet ----------
     Pages keep saving to this device as before; this notices those saves and sends them to the
     Sheet, and brings in what others saved. Works offline: changes wait until there's a signal. */
- var SY=[{re:/^menu-campaigns$/,split:true},{re:/^botse-log$/},{re:/^nsm-(state|trk|done|clean)$/},{re:/^nsm-grab-/}];
+ /* split: an object saved as one Sheet item per key (one per campaign game).
+    list: an array of records with ids, saved as one Sheet item per record (one per Elder Scrolls campaign). */
+ var SY=[{re:/^menu-campaigns$/,split:true},{re:/^botse-log$/,list:'camps'},{re:/^nsm-(state|trk|done|clean)$/},{re:/^nsm-grab-/}];
  var MK='fag-sync-meta',hooks=[],busy=false,again=false,ptimer,quiet=false,rawSet=Storage.prototype.setItem,rawGet=Storage.prototype.getItem;
  function synced(k){for(var i=0;i<SY.length;i++)if(SY[i].re.test(k))return SY[i];return null}
  function code(){try{var v=rawGet.call(localStorage,'fag-stats-code');return v?JSON.parse(v):''}catch(e){return ''}}
  function hash(t){var h=2166136261;for(var i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+'.'+t.length}
+ /* a record made before ids existed gets the same id on every device */
+ function recId(r){return r.id||('c'+hash(String(r.name||'')+'|'+String(r.started||'')).replace('.','-'))}
  function meta(){try{return JSON.parse(rawGet.call(localStorage,MK))||{}}catch(e){return {}}}
  function putMeta(m){try{rawSet.call(localStorage,MK,JSON.stringify(m))}catch(e){}}
- /* what this device has, as Sheet items: a campaign game's progress is one item per game */
+ function parse(v){try{return JSON.parse(v)}catch(e){return undefined}}
+ /* what this device has, as Sheet items */
  function items(){var o={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i),c=k&&synced(k);if(!c)continue;var v=rawGet.call(localStorage,k);if(v==null)continue;
-  if(c.split){var obj;try{obj=JSON.parse(v)||{}}catch(e){obj={}}for(var n in obj)o[k+'/'+n]=JSON.stringify(obj[n])}else o[k]=v}return o}
+  if(c.split){var obj=parse(v)||{};for(var n in obj)o[k+'/'+n]=JSON.stringify(obj[n])}
+  else if(c.list){var lo=parse(v)||{};(lo[c.list]||[]).forEach(function(r){if(r&&typeof r==='object')o[k+'/'+recId(r)]=JSON.stringify(r)})}
+  else o[k]=v}return o}
  function write(changes){quiet=true;try{var grouped={};Object.keys(changes).forEach(function(sk){var j=sk.indexOf('/'),base=j>0?sk.slice(0,j):sk,c=synced(base);
-   if(c&&c.split&&j>0){(grouped[base]=grouped[base]||{})[sk.slice(j+1)]=changes[sk]}else if(synced(sk))rawSet.call(localStorage,sk,changes[sk])});
-  Object.keys(grouped).forEach(function(base){var obj;try{obj=JSON.parse(rawGet.call(localStorage,base))||{}}catch(e){obj={}}for(var n in grouped[base]){try{obj[n]=JSON.parse(grouped[base][n])}catch(e){}}rawSet.call(localStorage,base,JSON.stringify(obj))})}
+   if(c&&(c.split||c.list)&&j>0){(grouped[base]=grouped[base]||{})[sk.slice(j+1)]=changes[sk]}else if(synced(sk))rawSet.call(localStorage,sk,changes[sk])});
+  Object.keys(grouped).forEach(function(base){var c=synced(base),obj=parse(rawGet.call(localStorage,base))||{};
+   if(c.list){var arr=obj[c.list]=obj[c.list]||[];for(var id in grouped[base]){var rec=parse(grouped[base][id]);if(!rec)continue;rec.id=id;var at=-1;arr.forEach(function(r,i){if(r&&recId(r)===id)at=i});if(at>=0)arr[at]=rec;else arr.push(rec)}}
+   else for(var n in grouped[base]){var v=parse(grouped[base][n]);if(v!==undefined)obj[n]=v}
+   rawSet.call(localStorage,base,JSON.stringify(obj))})}
   catch(e){}quiet=false}
+ /* three-way merge: keep both sides' changes; where both changed the same thing, this device wins
+    (the Sheet keeps the other version in its History tab) */
+ function same(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+ function merge(base,mine,theirs){
+  if(same(mine,theirs))return mine;if(same(base,mine))return theirs;if(same(base,theirs))return mine;
+  var obj=function(x){return x&&typeof x==='object'};
+  if(Array.isArray(mine)&&Array.isArray(theirs)){
+   if(mine.length&&mine.every(function(r){return obj(r)&&r.id})&&theirs.every(function(r){return obj(r)&&r.id})){ /* records with ids */
+    var b={};(Array.isArray(base)?base:[]).forEach(function(r){if(obj(r)&&r.id)b[r.id]=r});var out=[],seen={};
+    mine.forEach(function(r){var t=theirs.filter(function(x){return x.id===r.id})[0];seen[r.id]=1;if(t)out.push(merge(b[r.id],r,t));else if(!b[r.id])out.push(r)});
+    theirs.forEach(function(t){if(!seen[t.id]&&!b[t.id])out.push(t)});return out}
+   if(Array.isArray(base)&&mine.length===theirs.length&&base.length===mine.length)return mine.map(function(x,i){return merge(base[i],x,theirs[i])});
+   return mine}
+  if(obj(mine)&&obj(theirs)&&!Array.isArray(mine)&&!Array.isArray(theirs)){var bb=obj(base)&&!Array.isArray(base)?base:{},o={},ks={};
+   [mine,theirs,bb].forEach(function(x){for(var k in x)ks[k]=1});
+   for(var k in ks){var inM=k in mine,inT=k in theirs,inB=k in bb;
+    if(inM&&inT)o[k]=merge(bb[k],mine[k],theirs[k]);else if(inM){if(!inB||!same(bb[k],mine[k]))o[k]=mine[k]}else if(inT){if(!inB||!same(bb[k],theirs[k]))o[k]=theirs[k]}}
+   return o}
+  return mine}
+ function mergeText(base,l,r){var b=base==null?undefined:parse(base),a=parse(l),t=parse(r);if(a===undefined||t===undefined)return l;return JSON.stringify(merge(b,a,t))}
  function post(body){return fetch(FAG.statsUrl(),{method:'POST',body:JSON.stringify(body)}).then(function(r){return r.json()})}
  function me(){try{return JSON.parse(rawGet.call(localStorage,'fag-stats-me'))||''}catch(e){return ''}}
- /* pull=true also brings in other people's changes */
+
+ /* ---------- sharing status, for the pages to show ---------- */
+ var ST={state:'',err:'',at:0},shooks=[];
+ try{ST.at=+rawGet.call(localStorage,'fag-sync-ok')||0}catch(e){}
+ function status(state,err){ST.state=state;ST.err=err||'';if(state==='ok'){ST.at=Date.now();try{rawSet.call(localStorage,'fag-sync-ok',String(ST.at))}catch(e){}}
+  shooks.forEach(function(f){try{f(ST)}catch(e){}})}
+ function current(){var s={state:ST.state,err:ST.err,at:ST.at,me:me()};
+  if(!FAG.statsUrl())s.state='off';else if(!code())s.state='nocode';else if(!navigator.onLine)s.state='offline';else if(!s.state)s.state=ST.at?'idle':'never';
+  var m=meta(),loc=items();s.waiting=Object.keys(loc).filter(function(k){return !m[k]||hash(loc[k])!==m[k].h}).length;return s}
+
+ /* pull=true also brings in other people's changes; every save checks the Sheet first so nothing is overwritten */
  function sync(pull){
-  var c=code();if(!c||!FAG.statsUrl()||!navigator.onLine)return Promise.resolve();
-  if(busy){again=again||pull||'push';return Promise.resolve()}busy=true;
-  var m=meta(),loc=items(),send=[],backup=[],take={},chain;
-  /* anything this device has never synced gets checked against the Sheet first */
-  if(!pull)Object.keys(loc).forEach(function(k){if(!m[k])pull=true});
-  chain=pull?fetch(FAG.statsUrl()+(FAG.statsUrl().indexOf('?')<0?'?':'&')+'action=saves&code='+encodeURIComponent(c),{cache:'no-store'}).then(function(r){return r.json()}):Promise.resolve(null);
-  return chain.then(function(res){
-   var remote=res&&res.ok?res.saves:null;
-   if(remote)Object.keys(remote).forEach(function(k){if(!synced(k.split('/')[0]))return;var r=remote[k],mk=m[k],l=loc[k];
-    if(!mk){if(l!=null&&l!==r.v)backup.push({key:k,value:l,base:r.rev,backup:true});if(l!==r.v)take[k]=r.v;m[k]={rev:r.rev,h:hash(r.v)};return}
+  var c=code();if(!c||!FAG.statsUrl()){status('');return Promise.resolve()}if(!navigator.onLine){status('');return Promise.resolve()}
+  if(busy){again=true;return Promise.resolve()}busy=true;status('syncing');
+  var m=meta(),loc=items(),loc0=items(),send=[],backup=[],take={},failed=false;
+  return fetch(FAG.statsUrl()+(FAG.statsUrl().indexOf('?')<0?'?':'&')+'action=saves&code='+encodeURIComponent(c),{cache:'no-store'}).then(function(r){return r.json()}).then(function(res){
+   if(!res||!res.ok){failed=true;status('error',res&&res.error||'net');return}
+   var remote=res.saves||{};
+   /* the old one-item Elder Scrolls log: bring in any campaign this device doesn't have, once */
+   SY.forEach(function(cf){if(!cf.list)return;var base=String(cf.re.source).replace(/^\^|\$$/g,''),old=remote[base];if(!old||m['legacy:'+base])return;
+    var oo=parse(old.v)||{};(oo[cf.list]||[]).forEach(function(r){if(!r||typeof r!=='object')return;var id=recId(r),k=base+'/'+id;if(!remote[k]&&loc[k]==null){r.id=id;take[k]=JSON.stringify(r);loc[k]=take[k]}});m['legacy:'+base]=1});
+   Object.keys(remote).forEach(function(k){var cf=synced(k.split('/')[0]);if(!cf||((cf.split||cf.list)&&k.indexOf('/')<0))return;var r=remote[k],mk=m[k],l=loc[k];
+    if(!mk){if(l==null||l===r.v){if(l!==r.v)take[k]=r.v;m[k]={rev:r.rev,h:hash(r.v),b:r.v};return}
+     /* both had their own version before ever sharing: combine them, and keep this device's copy in History */
+     backup.push({key:k,value:l,base:r.rev,backup:true});var mg=mergeText(null,l,r.v);take[k]=mg;m[k]={rev:r.rev,h:hash(r.v),b:r.v};return}
+    if(r.rev<=mk.rev)return;
     var changed=l!=null&&hash(l)!==mk.h;
-    if(r.rev>mk.rev&&!changed){if(l!==r.v)take[k]=r.v;m[k]={rev:r.rev,h:hash(r.v)}}
-});
-   Object.keys(loc).forEach(function(k){if(take[k]!=null)return;var mk=m[k],l=loc[k];
-    if(remote&&!remote[k]&&(!l||l==='{}'||l==='null'))return;
-    if(!mk||hash(l)!==mk.h)send.push({key:k,value:l,base:mk?mk.rev:0})});
-   if(Object.keys(take).length){write(take)}
+    if(!changed){if(l!==r.v)take[k]=r.v;m[k]={rev:r.rev,h:hash(r.v),b:r.v};return}
+    var mg2=mergeText(mk.b,l,r.v);if(mg2!==l)take[k]=mg2;m[k]={rev:r.rev,h:hash(r.v),b:r.v}});
+   if(Object.keys(take).length){var now=items();Object.keys(take).forEach(function(k){if(now[k]!=null&&loc0[k]!=null&&now[k]!==loc0[k])take[k]=mergeText(loc0[k],now[k],take[k])}); /* typed while this was fetching */
+    write(take);loc=items()}
+   Object.keys(loc).forEach(function(k){var mk=m[k],l=loc[k];if(!mk||hash(l)!==mk.h)send.push({key:k,value:l,base:mk?mk.rev:0})});
    putMeta(m);
-   if(Object.keys(take).length){var keys=Object.keys(take),done=false;hooks.forEach(function(f){try{if(f(keys))done=true}catch(e){}});if(!done&&hooks.length===0&&root!=null&&mine())location.reload()}
+   if(Object.keys(take).length){var keys=Object.keys(take).map(function(k){return k.split('/')[0]}).concat(Object.keys(take)),done=false;
+    hooks.forEach(function(f){try{if(f(keys))done=true}catch(e){}});if(!done&&hooks.length===0&&root!=null&&mine())location.reload()}
    var all=backup.concat(send);if(!all.length)return;
-   return post({action:'save',code:c,by:me(),items:all}).then(function(r){if(!r||!r.ok)return;var m2=meta();
-    send.forEach(function(it){if(r.revs&&r.revs[it.key]!=null)m2[it.key]={rev:r.revs[it.key],h:hash(it.value)}});putMeta(m2)});
-  }).catch(function(){}).then(function(){busy=false;if(again){var p=again===true;again=false;sync(p)}});
+   return post({action:'save',code:c,by:me(),items:all}).then(function(r){if(!r||!r.ok){failed=true;status('error',r&&r.error||'net');return}var m2=meta();
+    send.forEach(function(it){if(r.revs&&r.revs[it.key]!=null)m2[it.key]={rev:r.revs[it.key],h:hash(it.value),b:it.value}});putMeta(m2)});
+  }).catch(function(){failed=true;status('error',navigator.onLine?'net':'')}).then(function(){busy=false;if(!failed)status('ok');if(again){again=false;sync(true)}});
  }
  function mine(){return /\/(menu|botse|nemesis)\/$/.test(location.pathname.replace(/index\.html$/,''))}
- Storage.prototype.setItem=function(k,v){rawSet.call(this,k,v);if(!quiet&&this===localStorage&&synced(k)){clearTimeout(ptimer);ptimer=setTimeout(function(){sync(false)},1500)}};
+ Storage.prototype.setItem=function(k,v){rawSet.call(this,k,v);if(!quiet&&this===localStorage&&synced(k)){clearTimeout(ptimer);status(ST.state==='syncing'?'syncing':'');ptimer=setTimeout(function(){ptimer=null;sync(true)},1500)}};
+ function ago(t){var s=Math.round((Date.now()-t)/1000);if(s<45)return 'just now';var mn=Math.round(s/60);if(mn<60)return mn+' min ago';var h=Math.round(mn/60);if(h<24)return h+' hr ago';var d=new Date(t);return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
+ /* a status line any page can show: FAG.sync.badge(element) */
+ var bcss=false;
+ function badge(host,opt){if(!host)return;opt=opt||{};var pre=opt.label?opt.label+': ':'';
+  if(!bcss){bcss=true;var st=document.createElement('style');st.textContent='.fag-share{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:9px 12px;border-radius:10px;border:1px solid currentColor;font:600 15px/1.3 system-ui,-apple-system,sans-serif;margin:10px 0}'+
+   '.fag-share .d{width:12px;height:12px;border-radius:50%;flex:none;background:#8a8590}.fag-share[data-s=ok] .d{background:#2f9e5b}.fag-share[data-s=syncing] .d,.fag-share[data-s=waiting] .d{background:#e0a321}.fag-share[data-s=bad] .d{background:#d23b2e}'+
+   '.fag-share .t{flex:1 1 220px}.fag-share small{display:block;font-weight:400;font-size:13.5px;opacity:.85}.fag-share a,.fag-share button{font:600 14px system-ui,-apple-system,sans-serif;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;display:inline-flex;align-items:center;cursor:pointer;text-decoration:none}';
+   document.head.appendChild(st)}
+  var el=document.createElement('div');el.className='fag-share';el.setAttribute('role','status');host.innerHTML='';host.appendChild(el);
+  var stats=(root!=null?root+'/':'')+'stats/';
+  function draw(){var s=current(),t,sub='',act='',k='bad';
+   var who=s.me?' as '+s.me:'';
+   if(s.state==='off'){t='Not shared';sub='Game night stats aren’t set up, so campaigns stay on this device.';k='bad'}
+   else if(s.state==='nocode'){t='Not shared: this device isn’t in the group yet';sub='Enter the group code once and every campaign on this device is shared with everyone.';act='<a href="'+stats+'">Enter the group code</a>';}
+   else if(s.state==='offline'){t='Offline';sub=s.waiting?'Changes will be shared when there’s a signal.':'Shared changes will come in when there’s a signal.';k='waiting'}
+   else if(s.state==='syncing'){t='Sharing…';k='syncing'}
+   else if(s.state==='error'){t=s.err==='code'?'Not shared: the group code didn’t work':s.err==='setup'||s.err==='action'?'Not shared: the group’s Google Sheet needs its update':'Couldn’t reach the group’s Sheet';
+    sub=s.err==='code'?'Check the code with the group and enter it again.':s.err==='setup'||s.err==='action'?'Paste the new sheet script into the Sheet’s Apps Script, run setup, and redeploy.':'It will try again on its own.';act=s.err==='code'?'<a href="'+stats+'">Enter the code again</a>':'<button type="button">Try again</button>'}
+   else if(s.waiting){t='Waiting to share'+who;sub='Saving to the group in a moment.';k='syncing';act='<button type="button">Sync now</button>'}
+   else{t='Shared with the group'+who;sub=s.at?(s.state==='ok'?'Up to date as of ':'Last checked ')+ago(s.at)+'.':'';k='ok';act='<button type="button">Sync now</button>'}
+   el.dataset.s=k;el.innerHTML='<span class="d" aria-hidden="true"></span><span class="t">'+pre+t+(sub?'<small>'+sub+'</small>':'')+'</span>'+act;
+   var b=el.querySelector('button');if(b)b.onclick=function(){sync(true)}}
+  draw();shooks.push(function(){if(el.isConnected)draw()});setInterval(function(){if(el.isConnected)draw()},30000);
+  addEventListener('online',draw);addEventListener('offline',draw)}
  FAG.sync={
   /* pages call this to redraw when someone else's changes arrive; return true when handled */
   onChange:function(f){hooks.push(f)},
+  onStatus:function(f){shooks.push(f)},
+  status:current,
+  badge:badge,
+  id:recId,
   now:function(){return sync(true)},
   keys:SY
  };
  addEventListener('online',function(){sync(true)});
  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')sync(true);else if(ptimer){clearTimeout(ptimer);beacon()}});
  addEventListener('pagehide',function(){if(ptimer){clearTimeout(ptimer);beacon()}});
+ /* while a campaign page is open, check for the group's changes every 30 seconds */
+ setInterval(function(){if(mine()&&document.visibilityState==='visible'&&!ptimer)sync(true)},30000);
  function beacon(){ptimer=null;var c=code();if(!c||!navigator.sendBeacon)return;var m=meta(),loc=items(),send=[];
-  Object.keys(loc).forEach(function(k){var mk=m[k];if(mk&&hash(loc[k])!==mk.h)send.push({key:k,value:loc[k],base:mk?mk.rev:0})});
+  Object.keys(loc).forEach(function(k){var mk=m[k];if(mk&&hash(loc[k])!==mk.h)send.push({key:k,value:loc[k],base:mk.rev})});
   if(send.length)try{navigator.sendBeacon(FAG.statsUrl(),new Blob([JSON.stringify({action:'save',code:c,by:me(),items:send})],{type:'text/plain'}))}catch(e){}}
  var root=document.currentScript&&document.currentScript.getAttribute('data-root');
  if(mine())setTimeout(function(){sync(true)},300);
