@@ -24,7 +24,8 @@
     Sheet, and brings in what others saved. Works offline: changes wait until there's a signal. */
  /* split: an object saved as one Sheet item per key (one per campaign game).
     list: an array of records with ids, saved as one Sheet item per record (one per Elder Scrolls campaign). */
- var SY=[{re:/^menu-campaigns$/,split:true},{re:/^botse-log$/,list:'camps'},{re:/^nsm-(state|trk|done|clean)$/},{re:/^nsm-grab-/}];
+ var SY=[{re:/^menu-(campaigns|skip|notes|lend)$/,split:true},{re:/^botse-log$/,list:'camps'},{re:/^fag-wish$/,list:'items'},{re:/^nsm-(state|trk|done|clean)$/},{re:/^nsm-grab-/},{re:/^mc-games-local$/}];
+ var MAXV=900000; /* the Sheet script's limit for one save */
  var MK='fag-sync-meta',hooks=[],busy=false,again=false,ptimer,quiet=false,rawSet=Storage.prototype.setItem,rawGet=Storage.prototype.getItem;
  function synced(k){for(var i=0;i<SY.length;i++)if(SY[i].re.test(k))return SY[i];return null}
  function code(){try{var v=rawGet.call(localStorage,'fag-stats-code');return v?JSON.parse(v):''}catch(e){return ''}}
@@ -53,7 +54,8 @@
   if(same(mine,theirs))return mine;if(same(base,mine))return theirs;if(same(base,theirs))return mine;
   var obj=function(x){return x&&typeof x==='object'};
   if(Array.isArray(mine)&&Array.isArray(theirs)){
-   if(mine.length&&mine.every(function(r){return obj(r)&&r.id})&&theirs.every(function(r){return obj(r)&&r.id})){ /* records with ids */
+   var recs=function(a){return a.every(function(r){return obj(r)&&r.id})};
+   if((mine.length||theirs.length)&&recs(mine)&&recs(theirs)){ /* records with ids */
     var b={};(Array.isArray(base)?base:[]).forEach(function(r){if(obj(r)&&r.id)b[r.id]=r});var out=[],seen={};
     mine.forEach(function(r){var t=theirs.filter(function(x){return x.id===r.id})[0];seen[r.id]=1;if(t)out.push(merge(b[r.id],r,t));else if(!b[r.id])out.push(r)});
     theirs.forEach(function(t){if(!seen[t.id]&&!b[t.id])out.push(t)});return out}
@@ -99,16 +101,18 @@
     var mg2=mergeText(mk.b,l,r.v);if(mg2!==l)take[k]=mg2;m[k]={rev:r.rev,h:hash(r.v),b:r.v}});
    if(Object.keys(take).length){var now=items();Object.keys(take).forEach(function(k){if(now[k]!=null&&loc0[k]!=null&&now[k]!==loc0[k])take[k]=mergeText(loc0[k],now[k],take[k])}); /* typed while this was fetching */
     write(take);loc=items()}
-   Object.keys(loc).forEach(function(k){var mk=m[k],l=loc[k];if(!mk||hash(l)!==mk.h)send.push({key:k,value:l,base:mk?mk.rev:0})});
+   var big=[];Object.keys(loc).forEach(function(k){var mk=m[k],l=loc[k];if(!mk||hash(l)!==mk.h){if(l.length>MAXV)big.push(k);else send.push({key:k,value:l,base:mk?mk.rev:0})}});
+   if(big.length){failed=true;status('error','toolarge')}
    putMeta(m);
    if(Object.keys(take).length){var keys=Object.keys(take).map(function(k){return k.split('/')[0]}).concat(Object.keys(take)),done=false;
     hooks.forEach(function(f){try{if(f(keys))done=true}catch(e){}});if(!done&&hooks.length===0&&root!=null&&mine())location.reload()}
    var all=backup.concat(send);if(!all.length)return;
    return post({action:'save',code:c,by:me(),items:all}).then(function(r){if(!r||!r.ok){failed=true;status('error',r&&r.error||'net');return}var m2=meta();
+    if(send.some(function(it){return !r.revs||r.revs[it.key]==null})){failed=true;status('error','toolarge')}
     send.forEach(function(it){if(r.revs&&r.revs[it.key]!=null)m2[it.key]={rev:r.revs[it.key],h:hash(it.value),b:it.value}});putMeta(m2)});
   }).catch(function(){failed=true;status('error',navigator.onLine?'net':'')}).then(function(){busy=false;if(!failed)status('ok');if(again){again=false;sync(true)}});
  }
- function mine(){return /\/(menu|botse|nemesis)\/$/.test(location.pathname.replace(/index\.html$/,''))}
+ function mine(){return /\/(menu|botse|nemesis|marvel-champions)\/$/.test(location.pathname.replace(/index\.html$/,''))}
  Storage.prototype.setItem=function(k,v){rawSet.call(this,k,v);if(!quiet&&this===localStorage&&synced(k)){clearTimeout(ptimer);status(ST.state==='syncing'?'syncing':'');ptimer=setTimeout(function(){ptimer=null;sync(true)},1500)}};
  function ago(t){var s=Math.round((Date.now()-t)/1000);if(s<45)return 'just now';var mn=Math.round(s/60);if(mn<60)return mn+' min ago';var h=Math.round(mn/60);if(h<24)return h+' hr ago';var d=new Date(t);return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
  /* a status line any page can show: FAG.sync.badge(element) */
@@ -126,6 +130,7 @@
    else if(s.state==='nocode'){t='Not shared: this device isn’t in the group yet';sub='Enter the group code once and every campaign on this device is shared with everyone.';act='<a href="'+stats+'">Enter the group code</a>';}
    else if(s.state==='offline'){t='Offline';sub=s.waiting?'Changes will be shared when there’s a signal.':'Shared changes will come in when there’s a signal.';k='waiting'}
    else if(s.state==='syncing'){t='Sharing…';k='syncing'}
+   else if(s.state==='error'&&s.err==='toolarge'){t='Not shared: one save is too big for the Sheet';sub='Everything else is shared. A campaign or log on this device has grown past what one Sheet row can hold; tell Cale so it can be split up.';act='<button type="button">Try again</button>'}
    else if(s.state==='error'){t=s.err==='code'?'Not shared: the group code didn’t work':s.err==='setup'||s.err==='action'?'Not shared: the group’s Google Sheet needs its update':'Couldn’t reach the group’s Sheet';
     sub=s.err==='code'?'Check the code with the group and enter it again.':s.err==='setup'||s.err==='action'?'Paste the new sheet script into the Sheet’s Apps Script, run setup, and redeploy.':'It will try again on its own.';act=s.err==='code'?'<a href="'+stats+'">Enter the code again</a>':'<button type="button">Try again</button>'}
    else if(s.waiting){t='Waiting to share'+who;sub='Saving to the group in a moment.';k='syncing';act='<button type="button">Sync now</button>'}

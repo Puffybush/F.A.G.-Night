@@ -1607,6 +1607,7 @@ function gameLabel(g){
 }
 function renderHistory(){
   const box = $("#gnhistory"); if(!box) return;
+  { const sh=$("#gnshare"); if(sh&&!sh.firstChild&&DBMODE!=="shared"&&window.FAG&&FAG.sync&&FAG.sync.badge) FAG.sync.badge(sh); }
   const gs = [...GAMES].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.created||"").localeCompare(a.created||""));
   const tot = recordFor(()=>true);
   const byV = {}; GAMES.forEach(g => { (byV[g.vid] = byV[g.vid] || []).push(g); });
@@ -2284,7 +2285,7 @@ function renderGameNight(){
   else if(step==="heroes") body = `<div id="gnheroes"></div>`;
   else if(step==="setup") body = `<div id="gnsetup"></div>`;
   else if(step==="play") body = `<section id="tracker" hidden></section>${SESSION?"":"<p class='note'>Choose a villain first.</p>"}${nextBtn("record","Record the result")}`;
-  else if(step==="record") body = `<div id="gnrecordbox"></div><div class="msg" id="gnmsg2" aria-live="polite"></div><div id="gnhistory"></div>`;
+  else if(step==="record") body = `<div id="gnrecordbox"></div><div class="msg" id="gnmsg2" aria-live="polite"></div><div id="gnshare"></div><div id="gnhistory"></div>`;
   el.innerHTML = `
   <h2 class="gnh">Game night</h2>
   <p class="lede" style="max-width:68ch">An optional helper for setting up a game: choose a villain, pick heroes for it, then set up, play, and record how it went. Jump to any step.</p>
@@ -2336,6 +2337,8 @@ document.addEventListener("change", e => {
 
 /* --- storage: shared db when available, device fallback --- */
 function loadLocalGames(){ GAMES = store.get("mc-games-local", []); }
+/* the group's game history, shared through the Sheet */
+if(window.FAG&&FAG.sync) FAG.sync.onChange(keys => { if(keys.indexOf("mc-games-local")>=0 && DBMODE!=="shared"){ loadLocalGames(); if(typeof currentView==="function" && currentView()==="gamenight") renderHistory(); } return true; });
 async function initDB(){
   loadLocalGames();
   try{

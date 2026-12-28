@@ -185,6 +185,22 @@ dialog.fly .open{animation:none}
 @keyframes pull{from{transform:translateY(46px) scale(.86)}to{transform:none}}
 dialog.spin .open{animation:none}
 dialog.spin .info{visibility:hidden}
+.xtra{display:flex;flex-direction:column;gap:10px;border-top:2px solid #DCECEE;padding-top:12px}
+.xtra p{margin:0}.xtra .lp{font-size:16px}.xtra .warn{color:#a3261b;font-weight:700}
+.xtra .lend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.xtra .lend input{flex:1 1 160px;min-height:44px;padding:0 12px;border:2px solid var(--ink);border-radius:6px;font:inherit}
+.xtra details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}.xtra .chips{display:flex;flex-wrap:wrap;gap:6px}
+.xtra .hint{font-size:14px;opacity:.8;margin-top:6px}.xtra .links{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}.xtra .links a{text-decoration:none;display:inline-flex;align-items:center;color:var(--ink)}
+.xtra .teach label{display:block;font-weight:700;font-size:15px;margin-top:8px}.xtra .teach input{display:block;width:100%;min-height:44px;margin-top:4px;padding:0 10px;border:2px solid var(--ink);border-radius:6px;font:inherit;box-sizing:border-box}
+.xtra textarea{display:block;width:100%;min-height:70px;margin-top:4px;padding:8px 10px;border:2px solid var(--ink);border-radius:6px;font:inherit;resize:vertical;box-sizing:border-box}
+.shelf.dust .sub{margin:-4px 0 8px;font-size:15px}
+.out{position:relative}.out .outtag{position:absolute;right:4px;top:4px;z-index:3;background:#C81E66;color:#fff;font:700 12px/1 "Source Sans 3",sans-serif;padding:4px 7px;border-radius:3px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+.box.out .lid,.front.out img,.case.out .face{filter:saturate(.35) brightness(.85)}
+.wadd{display:grid;grid-template-columns:1fr 1.4fr auto;gap:10px;align-items:end;margin-top:22px}.wadd label{display:flex;flex-direction:column;font-weight:700;gap:4px}.wadd .lt{white-space:nowrap}
+.wadd input{min-height:48px;padding:0 12px;border:2px solid var(--ink);border-radius:6px;font:inherit;background:#fff}.wadd .go{min-height:48px}
+.wmsg{min-height:1.4em;font-weight:600;margin:8px 0}.wishes{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.wish{background:#fff;border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:10px;border:2px solid var(--ink)}.wish h3{margin:0;font:700 20px/1.2 Poppins,sans-serif}.wish p{margin:4px 0 0}.wish .by{font-size:14px;opacity:.75}
+.bought{margin:26px 0 60px}.bought h2{font:700 20px Poppins,sans-serif;margin:0 0 4px}.bought .sub{margin:0 0 10px}.wrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(16,36,43,.25)}
+@media (max-width:640px){.wadd{grid-template-columns:1fr}}
 @media (max-width:640px){
  .cover.art{padding:16px}.cover.art>img{max-height:178px}.console{max-width:330px}
  .open{grid-template-columns:1fr}.cover{height:210px;min-height:0;box-shadow:inset 0 -10px 0 rgba(0,0,0,.2)}.cover .nm{inset:18px 22px 26px}
@@ -205,6 +221,7 @@ dialog.spin .info{visibility:hidden}
   <button role="tab" id="t-shelf" aria-controls="v-shelf" aria-selected="true">Shelf</button>
   <button role="tab" id="t-find" aria-controls="v-find" aria-selected="false">Find a game</button>
   <button role="tab" id="t-camp" aria-controls="v-camp" aria-selected="false">Campaigns</button>
+  <button role="tab" id="t-wish" aria-controls="v-wish" aria-selected="false">Wishlist</button>
  </nav>
 </header>
 
@@ -243,6 +260,12 @@ dialog.spin .info{visibility:hidden}
 </div></div>
 </main>
 
+<div id="v-wish" role="tabpanel" aria-labelledby="t-wish" hidden><div class="wrap">
+ <form id="wadd" class="wadd"><label><span class="lt">Game</span><input id="wname" autocomplete="off" autocapitalize="words" required></label><label><span class="lt">Note (optional)</span><input id="wnote" autocomplete="off" placeholder="Which edition, who wants it, where it's on sale"></label><button class="go" type="submit">Add to the wishlist</button></form>
+ <p id="wmsg" role="status" class="wmsg"></p>
+ <div id="wishes" class="wishes"></div>
+ <div id="bought" class="bought"></div>
+</div></div>
 <dialog id="dlg" aria-labelledby="dname"><div class="open" id="open"></div></dialog>
 
 <script>
@@ -402,6 +425,7 @@ function drawShelf(){
  const all=pool(),low=all.filter(g=>g.secretMenu),top=all.filter(g=>g.chefsPick&&!g.secretMenu),mid=all.filter(g=>!g.chefsPick&&!g.secretMenu),H=$('#shelves'),L=$('#lowin'),keep=$('#shelves .row')?.scrollLeft||0;
  H.replaceChildren();L.replaceChildren();
  if(top.length){const s=el('section','shelf');s.append(shelfHead('Top Shelf',top.length));const r=el('div','row');r.tabIndex=-1;if(top.length>2){const w=el('span','arrows');[[-1,'Earlier boxes on the Top Shelf','M15 4l-8 8 8 8'],[1,'More boxes on the Top Shelf','M9 4l8 8-8 8']].forEach(([d,t,p])=>{const b=el('button');b.type='button';b.setAttribute('aria-label',t);b.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;b.onclick=()=>r.scrollBy({left:d*r.clientWidth*.8,behavior:calm.matches?'auto':'smooth'});w.append(b)});s.firstChild.append(w)}top.forEach(g=>r.append(front(g)));s.append(r,el('div','plank'));H.append(s);r.scrollLeft=keep}
+ frontShelf(H,'Been a while','Favorites nobody has logged in the last two months. A new handful each day.',dusty(top.concat(mid)));
  const cap=innerWidth<700?6:innerWidth<1060?10:15;
  ['30 minutes or less','About an hour','All evening'].forEach((t,i)=>stackShelf(H,'w'+i,t,mid.filter(g=>when(g)===i),cap));
  if(!top.length&&!mid.length)H.append(el('p','none',low.length?'Nothing up here for that. Check the Bottom Shelf.':'Nothing fits that. Try a different number of players.'));
@@ -431,7 +455,7 @@ function openBox(g,from){
  if(again){const b=el('button','go','Pick another');b.onclick=()=>spin(again);a.append(b)}
  const x=el('button','chip','Put it back');x.style.minHeight='52px';x.onclick=()=>dlg.close();a.append(x);
  if(art){n.textContent=g.name;i.append(n)}
- i.append(d,el('p','',g.overview),u,a);o.replaceChildren(c,i);
+ i.append(d,el('p','',g.overview),u,extras(g),a);o.replaceChildren(c,i);
  const fresh=!dlg.open;if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
  if(fresh&&!again)flyIn(c,SRC);SRC=null;
  if(art)return;
@@ -470,7 +494,7 @@ function grow(t,a,ease){
 }
 let timer=0;dlg.addEventListener('close',()=>{clearTimeout(timer);dlg.classList.remove('spin')});
 function spin(games){
- clearTimeout(timer);const last=$('#dname')?.dataset.g,opts=games.length>1?games.filter(g=>g.name!==last):games,win=opts[Math.floor(Math.random()*opts.length)];
+ clearTimeout(timer);const last=$('#dname')?.dataset.g,opts=games.length>1?games.filter(g=>g.name!==last):games,win=choose(opts);
  const done=()=>{dlg.classList.remove('spin');openBox(win,games);$('#dname').dataset.g=win.name};
  if(calm.matches||games.length<3)return done();
  dlg.classList.add('spin');let i=0;const steps=13;
@@ -539,8 +563,90 @@ $('#impf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d
 
 /* someone else's campaign progress arrived from the group's Sheet */
 if(window.FAG&&FAG.sync)FAG.sync.onChange(keys=>{if(keys.some(k=>k.indexOf('menu-campaigns/')===0)){camp=store.get('menu-campaigns',{})||{};if(view==='camp'&&!$('#camps').contains(document.activeElement))drawCamp()}return true});
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* teach card links, looked up per game: official rulebook, and BoardGameGeek id */
+const RULES={'G.I. JOE Deck-Building Game':'https://renegadegamestudios.com/content/File%20Storage%20for%20site/Rulebooks/GI%20JOE%20Deck-Builder/GIJ_SKU1_Deck_Builder_Rulebook_LowRez_P2%202021.12.14.pdf'};
+const BGG={};
+/* ---------- the group's extras: last played, skip votes, lending, teach notes, wishlist ---------- */
+const ME=()=>store.get('fag-stats-me','')||'';
+const statsOn=()=>!!(window.FAG&&FAG.statsUrl&&FAG.statsUrl()&&store.get('fag-stats-code',''));
+let SD=store.get('fag-stats-data',{players:[],plays:[]})||{players:[],plays:[]};
+let SKIP=store.get('menu-skip',{})||{},LEND=store.get('menu-lend',{})||{},NOTES=store.get('menu-notes',{})||{},WISH=store.get('fag-wish',{items:[]})||{items:[]};
+if(!Array.isArray(WISH.items))WISH.items=[];
+const ymdL=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+/* plays by game, from Game Night Stats */
+let PLAYS=null;
+function playsBy(){if(PLAYS)return PLAYS;PLAYS={};(SD.plays||[]).forEach(p=>{const k=String(p.game||'').toLowerCase();if(!k)return;const r=PLAYS[k]||(PLAYS[k]={n:0,last:'',who:new Set()});r.n++;if((p.date||'')>r.last)r.last=p.date||'';(p.players||[]).forEach(n=>r.who.add(String(n).toLowerCase()))});return PLAYS}
+const playOf=g=>playsBy()[g.name.toLowerCase()]||null;
+function agoDays(d){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');if(!m)return null;return Math.round((new Date(ymdL(new Date())+'T12:00')-new Date(d+'T12:00'))/864e5)}
+function agoText(d){const n=agoDays(d);if(n==null)return '';if(n<=0)return 'tonight';if(n===1)return 'yesterday';if(n<14)return n+' days ago';if(n<60)return Math.round(n/7)+' weeks ago';if(n<365)return Math.round(n/30.4)+' months ago';const y=Math.round(n/365);return y===1?'a year ago':y+' years ago'}
+const here=()=>window.FAG&&FAG.tonightNames?FAG.tonightNames():[];
+const skippers=g=>Object.entries(SKIP[g.name]||{}).filter(([,v])=>v).map(([n])=>n);
+const newTo=(g,names)=>{const r=playOf(g);return names.filter(n=>!r||!r.who.has(n.toLowerCase()))};
+const lentTo=g=>(LEND[g.name]&&LEND[g.name].who)||'';
+async function refreshStats(){if(!statsOn()||!navigator.onLine)return;try{const u=FAG.statsUrl();const r=await fetch(u+(u.includes('?')?'&':'?')+'action=data&code='+encodeURIComponent(store.get('fag-stats-code','')),{cache:'no-store'});const j=await r.json();if(j.ok){SD={players:j.players||[],info:j.info||[],plays:j.plays||[]};store.set('fag-stats-data',SD);PLAYS=null;if(view==='shelf'&&!dlg.open)drawShelf()}}catch(e){}}
+/* the same handful of favorites all day, a new handful tomorrow */
+function dayShuffle(a){let h=0;const s=ymdL(new Date());for(const c of s)h=(h*31+c.charCodeAt(0))|0;return a.map(g=>[((g.h^h)*2654435761)>>>0,g]).sort((x,y)=>x[0]-y[0]).map(x=>x[1])}
+function dusty(games){if(!statsOn())return [];return dayShuffle(games.filter(g=>!g.secretMenu&&(g.myRating??0)>=7&&!lentTo(g)&&(()=>{const r=playOf(g);return !r||agoDays(r.last)>=60})())).slice(0,8)}
+function frontShelf(host,title,sub,games){if(!games.length)return;const s=el('section','shelf dust');const h=shelfHead(title,games.length);s.append(h);if(sub)s.append(el('p','sub',sub));const r=el('div','row');games.forEach(g=>r.append(front(g)));s.append(r,el('div','plank'));host.append(s)}
+/* boxes that are lent out get a tag */
+function markOut(root){const out=Object.keys(LEND).filter(n=>LEND[n]&&LEND[n].who);if(!out.length)return;(root||document).querySelectorAll('.box,.front,.case').forEach(b=>{const l=b.getAttribute('aria-label')||'';const n=out.find(x=>l.startsWith(x+', '));if(n&&!b.querySelector('.outtag')){b.classList.add('out');const t=el('span','outtag','Lent: '+LEND[n].who);b.append(t);b.setAttribute('aria-label',l+', lent to '+LEND[n].who)}})}
+/* Pick one for us: never a game someone here would rather skip; favors games new to the people here */
+function choose(opts){const H=here();let c=opts;if(H.length){const ok=opts.filter(g=>!skippers(g).some(n=>H.includes(n)));if(ok.length)c=ok}
+ {const nl=c.filter(g=>!lentTo(g));if(nl.length)c=nl}
+ const w=c.map(g=>H.length?1+2*newTo(g,H).length/H.length:1),t=w.reduce((a,b)=>a+b,0);let x=Math.random()*t;for(let i=0;i<c.length;i++){x-=w[i];if(x<=0)return c[i]}return c[c.length-1]}
+/* the extra parts of a pulled-out box */
+function extras(g){const x=el('div','xtra');const H=here();
+ if(statsOn()){const r=playOf(g),p=el('p','lp');p.innerHTML=r&&r.last?`<b>Last played ${esc(agoText(r.last))}</b> · ${r.n} game${r.n===1?'':'s'} logged`:'<b>Not logged yet</b> in Game Night Stats';x.append(p);
+  if(H.length){const nt=newTo(g,H),sk=skippers(g).filter(n=>H.includes(n));const q=el('p','lp');q.innerHTML=(nt.length?`New to ${esc(nt.join(', '))}.`:'Everyone here has played it.')+(sk.length?` <span class="warn">${esc(sk.join(', '))} would rather skip it.</span>`:'');x.append(q)}}
+ /* lending */
+ const L=el('div','lend'),who=lentTo(g);
+ if(who){L.innerHTML=`<span><b>Lent to ${esc(who)}</b>${LEND[g.name].since?' since '+esc(fmtDay(LEND[g.name].since)):''}</span>`;const b=el('button','chip','It’s back');b.type='button';b.onclick=()=>{LEND[g.name]={who:'',since:''};store.set('menu-lend',LEND);openBox(g,again);redraw()};L.append(b)}
+ else{const b=el('button','chip','Lend it out');b.type='button';b.onclick=()=>{L.replaceChildren();const i=el('input');i.placeholder='Who has it?';i.setAttribute('aria-label','Who borrowed '+g.name);i.autocapitalize='words';const s=el('button','chip','Save');s.type='button';const go=()=>{const v=i.value.trim().slice(0,40);if(!v)return;LEND[g.name]={who:v,since:ymdL(new Date())};store.set('menu-lend',LEND);openBox(g,again);redraw()};s.onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};L.append(i,s);i.focus()};L.append(b)}
+ x.append(L);
+ /* who'd rather skip it */
+ const names=[...new Set([...(SD.players||[]),...H])].sort((a,b)=>a.localeCompare(b));
+ if(names.length){const d=el('details','skip'),sm=el('summary');const sk=skippers(g);sm.textContent=sk.length?`Would rather skip it: ${sk.join(', ')}`:'Who’d rather skip this?';d.append(sm);
+  const w=el('div','chips');names.forEach(n=>{const b=el('button','chip',n);b.type='button';const on=!!(SKIP[g.name]&&SKIP[g.name][n]);b.setAttribute('aria-pressed',on);b.onclick=()=>{const v=b.getAttribute('aria-pressed')!=='true';(SKIP[g.name]=SKIP[g.name]||{})[n]=v;store.set('menu-skip',SKIP);b.setAttribute('aria-pressed',v);const s2=skippers(g);sm.textContent=s2.length?`Would rather skip it: ${s2.join(', ')}`:'Who’d rather skip this?'};w.append(b)});
+  d.append(w,el('p','hint','Pick one for us won’t choose it when that person is here.'));x.append(d)}
+ /* teach card: board games */
+ if(!g.platform){const d=el('details','teach'),sm=el('summary','','Teach it');d.append(sm);const ln=el('div','links'),q=encodeURIComponent(g.name);
+  const N0=NOTES[g.name]||{},own=/^https?:\/\//i.test(N0.rules||'')?N0.rules.trim():'',rl=own||RULES[g.name],bl=BGG[g.name];
+  const a1=el('a','chip',rl?(own?'Our rules link':'Official rules'):'Find the rulebook');a1.href=rl||'https://duckduckgo.com/?q='+encodeURIComponent('"'+g.name+'" rulebook pdf');a1.target='_blank';a1.rel='noopener';
+  const a2=el('a','chip','BoardGameGeek');a2.href=bl?'https://boardgamegeek.com/boardgame/'+bl:'https://boardgamegeek.com/geeksearch.php?action=search&objecttype=boardgame&q='+q;a2.target='_blank';a2.rel='noopener';
+  ln.append(a1,a2);if(GUIDES[g.name]){const a3=el('a','chip','Our guide');a3.href=BASE+GUIDES[g.name];ln.append(a3)}d.append(ln);
+  const N=NOTES[g.name]||{};
+  {const l=el('label','','Rules link'),t=el('input');t.type='url';t.inputMode='url';t.placeholder='Paste the rulebook link once you find one';t.value=N.rules||'';t.oninput=()=>{(NOTES[g.name]=NOTES[g.name]||{}).rules=t.value.trim();store.set('menu-notes',NOTES)};t.onchange=()=>{const v=t.value.trim();a1.textContent=/^https?:\/\//i.test(v)?'Official rules':(RULES[g.name]?'Official rules':'Find the rulebook');a1.href=/^https?:\/\//i.test(v)?v:(RULES[g.name]||'https://duckduckgo.com/?q='+encodeURIComponent('"'+g.name+'" rulebook pdf'))};l.append(t);d.append(l)}
+  [['teach','How we teach it','The order to explain things, what to skip the first time, common mistakes'],['setup','Setup notes','What to pull out, house rules, where things live in the box']].forEach(([k,lab,ph])=>{const l=el('label','',lab),t=el('textarea');t.placeholder=ph;t.value=N[k]||'';t.dataset.k=k;t.oninput=()=>{(NOTES[g.name]=NOTES[g.name]||{})[k]=t.value;store.set('menu-notes',NOTES)};l.append(t);d.append(l)});
+  d.append(el('p','hint','Notes are shared with the group.'));
+  if((N.teach||N.setup))d.open=true;x.append(d)}
+ return x}
+const fmtDay=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?new Date(d+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}):d};
+let SHELFDIRTY=false;
+function redraw(){if(view==='wish')drawWish();else if(!dlg.open)V[view]();else SHELFDIRTY=true}
+dlg.addEventListener('close',()=>{if(SHELFDIRTY){SHELFDIRTY=false;const y=scrollY;V[view]();scrollTo(0,y)}});
+/* ---------- wishlist ---------- */
+function wishSave(){store.set('fag-wish',WISH)}
+function drawWish(){const h=$('#wishes');h.replaceChildren();const L=WISH.items.filter(w=>!w.deleted&&!w.bought).sort((a,b)=>String(b.added).localeCompare(String(a.added))),B=WISH.items.filter(w=>!w.deleted&&w.bought);
+ if(!L.length)h.append(el('p','none','Nothing on the wishlist yet. Add a game above.'));
+ L.forEach(w=>{const c=el('article','wish'),t=el('div','wt');t.append(el('h3','',w.name));if(w.note)t.append(el('p','',w.note));t.append(el('p','by',[w.by&&'Added by '+w.by,w.added&&fmtDay(w.added)].filter(Boolean).join(' · ')));
+  const a=el('div','acts'),b1=el('button','go','We got it'),b2=el('button','chip','Remove');b1.type=b2.type='button';
+  b1.onclick=()=>{w.bought=ymdL(new Date());wishSave();drawWish()};
+  b2.onclick=()=>{if(b2.dataset.sure){w.deleted=true;wishSave();drawWish()}else{b2.dataset.sure=1;b2.textContent='Tap again to remove';setTimeout(()=>{if(b2.isConnected){delete b2.dataset.sure;b2.textContent='Remove'}},4000)}};
+  a.append(b1,b2);c.append(t,a);h.append(c)});
+ const bs=$('#bought');bs.replaceChildren();if(B.length){bs.append(el('h2','',`Got it, not on the shelf yet (${B.length})`),el('p','sub','These get added to the library at the next update.'));B.forEach(w=>{const r=el('div','wrow');r.append(el('span','',w.name+(w.bought&&w.bought!==true?' · '+fmtDay(w.bought):'')));const u=el('button','chip','Undo');u.type='button';u.onclick=()=>{w.bought=false;wishSave();drawWish()};r.append(u);bs.append(r)})}}
+$('#wadd').onsubmit=e=>{e.preventDefault();const n=$('#wname').value.trim().slice(0,80);if(!n)return;
+ if(GAMES.some(g=>g.name.toLowerCase()===n.toLowerCase())){$('#wmsg').textContent='That one’s already in the library.';return}
+ const dup=WISH.items.find(w=>!w.deleted&&w.name.toLowerCase()===n.toLowerCase());if(dup){$('#wmsg').textContent='Already on the wishlist.';return}
+ WISH.items.push({id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:n,note:$('#wnote').value.trim().slice(0,200),by:ME(),added:ymdL(new Date()),bought:false});wishSave();
+ $('#wname').value='';$('#wnote').value='';$('#wmsg').textContent='Added.';setTimeout(()=>$('#wmsg').textContent='',3000);drawWish()};
+/* other people's changes arrive from the group's Sheet */
+if(window.FAG&&FAG.sync)FAG.sync.onChange(keys=>{let hit=false;
+ if(keys.some(k=>/^menu-(skip|lend|notes)(\/|$)/.test(k))){SKIP=store.get('menu-skip',{})||{};LEND=store.get('menu-lend',{})||{};NOTES=store.get('menu-notes',{})||{};hit=true}
+ if(keys.some(k=>/^fag-wish(\/|$)/.test(k))){WISH=store.get('fag-wish',{items:[]})||{items:[]};if(!Array.isArray(WISH.items))WISH.items=[];hit=true}
+ if(hit&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#dlg,#v-wish')))redraw();return true});
 /* ---------- moving around ---------- */
-const V={shelf:drawShelf,find:drawFind,camp:drawCamp};let view='shelf';
+const V={shelf:()=>{drawShelf();markOut($('#v-shelf'))},find:()=>{drawFind();markOut($('#v-find'))},camp:drawCamp,wish:drawWish};let view='shelf';
 function go(v){view=v;Object.keys(V).forEach(k=>{$('#v-'+k).hidden=k!==v;$('#t-'+k).setAttribute('aria-selected',k===v);$('#t-'+k).tabIndex=k===v?0:-1});V[v]()}
 Object.keys(V).forEach((k,i,a)=>{const t=$('#t-'+k);t.onclick=()=>go(k);t.onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(d){const n=a[(i+d+a.length)%a.length];go(n);$('#t-'+n).focus()}}});
 addEventListener('scroll',()=>{const b=$('.bar');b.classList.toggle('stuck',b.getBoundingClientRect().top<=0&&scrollY>0)},{passive:true});
@@ -549,6 +655,7 @@ go('shelf');
 /* menu/#find (the home screen's Pick a game): open Find a game set to tonight's player count */
 if(location.hash==='#find'){view='find';const n=window.FAG&&FAG.tonight();if(n){on.players.clear();on.players.add(Math.min(n,9)-1)}history.replaceState(null,'',location.pathname+location.search)}
 Promise.all(Object.values(F).map(([f,w])=>document.fonts.load(`${w} 40px ${f}`).catch(()=>{}))).then(()=>go(view));
+refreshStats();
 </script>
 <script>
 if('serviceWorker' in navigator){navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});let r=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!r){r=true;location.reload()}})}

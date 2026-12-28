@@ -123,6 +123,14 @@ main{padding-bottom:40px}
 .cont::after{content:"›";font:700 28px/1 Poppins,sans-serif;color:var(--yellow)}
 @media (hover:hover){.cont:hover{transform:scale(1.015)}}.cont:active{transform:scale(.98)}
 .tonight{margin:0 0 20px}
+.table.panel{padding:16px 18px;border-radius:18px;background:var(--panel);border:2px solid var(--line);margin:-6px 0 20px}
+.table h2{margin:0 0 10px;font:700 20px/1.2 Poppins,sans-serif;color:var(--yellow)}
+.table .tbl{display:grid;grid-template-columns:1fr 1fr;gap:14px}.table .lab{display:block;font:700 15px Poppins,sans-serif;color:var(--ink);margin:0 0 4px}
+.table .fpout{margin:0 0 10px;min-height:1.6em;font:700 26px/1.2 Poppins,sans-serif;color:var(--ink)}.table .fpout.hint{font:400 15px/1.4 "Source Sans 3",sans-serif;color:var(--mute)}
+.table .tmout{margin:0 0 10px;font:700 34px/1 Poppins,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+.table button{min-height:48px;padding:0 16px;border-radius:12px;border:2px solid var(--yellow);background:transparent;color:var(--yellow);font:700 16px Poppins,sans-serif;cursor:pointer}
+.table #fpgo,.table #tmgo{background:var(--yellow);color:var(--dark)}.table .tmb{display:flex;gap:8px}
+@media (max-width:560px){.table .tbl{grid-template-columns:1fr}}
 .share-hub{color:var(--ink);margin:-8px 0 20px}.share-hub .fag-share{border-color:var(--line,#5a4868);background:var(--panel)}
 .sendbox{margin:8px 0 0;padding-top:18px;border-top:1px solid var(--line)}
 .sendbox button,.fdlg button{min-height:46px;padding:0 16px;border:2px solid var(--yellow);border-radius:10px;background:transparent;color:var(--yellow);font:700 16px/1 Poppins,sans-serif;cursor:pointer}
@@ -177,6 +185,10 @@ main{padding-bottom:40px}
 <div class="search"><input id="q" type="search" placeholder="Search all our games" aria-label="Search all our games" autocomplete="off"></div>
 <a class="cont" id="cont" hidden></a>
 <section class="tonight" id="tonightSec" aria-labelledby="tnh"><h2 id="tnh">Who's here tonight?</h2><div class="tn" id="tonight" role="group" aria-labelledby="tnh"></div><p id="tnote"></p></section>
+<section class="table panel" id="tableSec" aria-labelledby="tbh"><h2 id="tbh">At the table</h2>
+ <div class="tbl"><div class="fp"><span class="lab">Who goes first?</span><p class="fpout" id="fpout" aria-live="polite">Tap to pick from who’s here.</p><button type="button" id="fpgo">Pick first player</button></div>
+ <div class="tm"><span class="lab">Game timer</span><p class="tmout" id="tmout" aria-live="off">0:00</p><div class="tmb"><button type="button" id="tmgo">Start</button><button type="button" id="tmreset">Reset</button></div></div></div>
+</section>
 <div id="shareSec" class="share-hub"></div>
 <main>
  <div class="grid" id="grid"></div>
@@ -424,6 +436,22 @@ $('#restore').onchange=async e=>{
   Object.entries(j.data).forEach(([key,v])=>{if(typeof v!=='string'||NEVER.test(key)||(SHARED(key)&&!withCamp))return;try{localStorage.setItem(key,v);k++}catch(e){}});
   dn(`Restored ${k} saved item${k===1?'':'s'}`+(camp&&!withCamp?'. Campaign logs were left as the group has them.':'.'));if(window.FAG&&FAG.sync)FAG.sync.now()};
 };
+</script>
+<script>
+/* at the table: first player from who's here, and a game timer that survives switching guides */
+(()=>{const $=s=>document.querySelector(s),out=$('#fpout'),calm=matchMedia('(prefers-reduced-motion: reduce)');out.classList.add('hint');
+ const who=()=>{const n=window.FAG&&FAG.tonightNames?FAG.tonightNames():[];if(n.length)return n;const c=window.FAG&&FAG.tonight&&FAG.tonight();return c&&c>1?Array.from({length:Math.min(c,8)},(_,i)=>'Player '+(i+1)):[]};
+ let last='';$('#fpgo').onclick=()=>{const p=who();if(p.length<2){out.textContent='Set who’s here in Tonight first.';out.classList.add('hint');return}
+  out.classList.remove('hint');const pool=p.length>2?p.filter(x=>x!==last):p,win=pool[Math.floor(Math.random()*pool.length)];last=win;
+  if(calm.matches){out.textContent=win+' goes first';$('#fpgo').textContent='Pick again';return}
+  let i=0;(function tick(){if(i++>=12){out.textContent=win+' goes first';$('#fpgo').textContent='Pick again';return}out.textContent=p[Math.floor(Math.random()*p.length)];setTimeout(tick,50+i*i*2)})()};
+ const K='fag-timer',get=()=>{try{return JSON.parse(localStorage.getItem(K))||{acc:0,start:0}}catch(e){return {acc:0,start:0}}},put=v=>{try{localStorage.setItem(K,JSON.stringify(v))}catch(e){}};
+ const fmt=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+ function draw(){const t=get(),run=!!t.start,ms=t.acc+(run?Date.now()-t.start:0);$('#tmout').textContent=fmt(ms);$('#tmgo').textContent=run?'Pause':(ms?'Resume':'Start')}
+ $('#tmgo').onclick=()=>{const t=get();if(t.start){t.acc+=Date.now()-t.start;t.start=0}else t.start=Date.now();put(t);draw()};
+ $('#tmreset').onclick=()=>{put({acc:0,start:0});draw()};
+ draw();setInterval(draw,1000);
+})();
 </script>
 <script>if(window.FAG&&FAG.sync&&FAG.sync.badge&&FAG.statsUrl()){FAG.sync.badge(document.getElementById('shareSec'),{label:'Campaign logs'});FAG.sync.now()}</script>
 </body>
