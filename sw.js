@@ -1,5 +1,5 @@
 /* Offline cache for F.A.G. Night. build.py fills in VERSION and FILES. */
-const VERSION='3480e9aed9';
+const VERSION='fdb8e4e514';
 const FILES=[
  "./",
  "./img/spines/20s-20-strong-nemesis.jpg",
@@ -440,7 +440,14 @@ self.addEventListener('activate',e=>{
 self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});
 self.addEventListener('fetch',e=>{
   const r=e.request;
-  if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
+  if(r.method!=='GET')return;
+  const u=new URL(r.url);
+  if(u.hostname==='marvelcdb.com'&&u.pathname.startsWith('/bundles/cards/')){
+    // Marvel Champions card pictures: keep a copy on this device after the first view, for offline use
+    e.respondWith(caches.open('fag-cards').then(c=>c.match(r).then(hit=>hit||fetch(r).then(res=>{if(res.ok||res.type==='opaque')c.put(r,res.clone());return res;}))));
+    return;
+  }
+  if(u.origin!==location.origin)return;
   e.respondWith(caches.match(r,{ignoreSearch:true}).then(hit=>{
     if(hit)return hit;
     return fetch(r).catch(()=>r.mode==='navigate'?caches.match('./'):Response.error());
